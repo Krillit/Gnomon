@@ -158,10 +158,6 @@ The defaults are in `config/scoring.defaults.json`. The scanner reads this file.
 
 Report the measures first. Report the measurement rate: measured impressions divided by delivered impressions. Mark each figure as live or modelled. If you report a score, publish its weights, gates and band limits with it.
 
-### The paper
-
-The paper *Advertising and Attention* gives the full method, its limits and a proposed calibration protocol. The protocol has not been run. A link to the paper will be added here when it is published.
-
 ## Licence
 
 Copyright 2026 Gnomon contributors.
