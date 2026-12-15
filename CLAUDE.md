@@ -134,8 +134,8 @@ Bands: 80–100 premium · 60–79 high · 30–59 moderate · 10–29 low · 0�
 Google Sheets archive: use your own spreadsheet. Do not commit its id.
 Measurement rate (Sheets): `=SUM(RawData!Z:Z)/SUM(RawData!Y:Y)` · Key cols: V=beacon_type · Y=delivered · Z=measured · AA=ad_size · AB=time_to_first_view_sec
 
-Supabase query for measurement rate:
-`SELECT SUM(measured_impression)::float / SUM(delivered_impression) FROM raw_data;`
+Supabase query for measurement rate. Count impressions, not beacon rows:
+`SELECT COUNT(*) FILTER (WHERE measured_impression = 1)::float / NULLIF(COUNT(*) FILTER (WHERE delivered_impression = 1), 0) FROM impressions_v;`
 
 Worker secrets (set via `wrangler secret put`, never commit to git):
 `SUPABASE_URL` · `SUPABASE_ANON_KEY`

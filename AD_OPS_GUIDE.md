@@ -275,7 +275,7 @@ Viewability standards evaluated on every impression:
 
 | Field | Values | Description |
 |-------|--------|-------------|
-| `attentive_seconds` | float | Time the user was actively viewing the ad (seconds). Primary outcome metric. Comparable to Xpln.ai / Lumen "Attentive Seconds". |
+| `attentive_seconds` | float | Running total of attentive seconds on this impression. A later beacon replaces it. Do not sum heartbeat rows. Comparable to Xpln.ai / Lumen "Attentive Seconds". |
 | `attention_score` | 0–100 | Gnomon Score composite quality score |
 | `attention_band` | `premium` / `high` / `moderate` / `low` / `negligible` | Score band for quick filtering |
 
@@ -283,8 +283,8 @@ Viewability standards evaluated on every impression:
 
 | Field | Values | Description |
 |-------|--------|-------------|
-| `delivered_impression` | `1` | Always 1 — confirms the tag fired |
-| `measured_impression` | `0` or `1` | 1 if browser APIs were available; 0 if not. Measurement rate = measured/delivered. |
+| `delivered_impression` | `1` | Always 1 on each beacon. A heartbeat repeats it. Count distinct `impression_id`, not rows. |
+| `measured_impression` | `0` or `1` | 1 if browser APIs were available; 0 if not. The measurement rate uses one value per `impression_id`. |
 | `ad_size` | e.g. `300x250` | Creative dimensions — set via `adSize` config or `sz=` URL param |
 | `time_to_first_view_sec` | float or `null` | Seconds from script load to ad's first in-viewport event |
 | `total_time_in_view_sec` | float | Same as `attentive_seconds` — legacy field name, retained for backwards compatibility |
