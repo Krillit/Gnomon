@@ -132,7 +132,35 @@ window.GNOMON_CONFIG = {
 
 ## About the method
 
-TODO: add the method paper summary here.
+### What Gnomon measures
+
+Gnomon measures focused in-view seconds. The tag adds time only when the advertisement is at least 75% in view, the tab is active, and the window has focus. You can change the 75% threshold. This measures the state of a browser, not gaze.
+
+### The two arms
+
+The live arm is a JavaScript tag that runs beside the advertisement. It records measured data: focused in-view seconds, visible share, tab and focus state, and visible sessions.
+
+The modelled arm is a scanner. It opens the page in headless Chrome, finds the advertisement slots, and estimates the measures and the score from slot position and device priors, with a separate output for each device. Scanner data are modelled, not measured.
+
+### The optional score
+
+The measures are the primary output. The score is optional.
+
+The default score has five parts: time in view, visibility, tab and window state, visible sessions, and the premium standard. The default weights are 0.40, 0.25, 0.20, 0.10 and 0.05. These defaults are an example only, and they are not validated.
+
+Two gates apply. If the advertisement fails the MRC viewability standard, the score is 0. If it meets the MRC standard but not the premium standard, the score is not more than 40. The default band limits are 80 (premium), 60 (high), 30 (moderate) and 10 (low). Below 10, the band is negligible.
+
+### Configuration
+
+The defaults are in `config/scoring.defaults.json`. The scanner reads this file; set `GNOMON_SCORING_FILE` to use another file. The tag keeps a copy of the same defaults and does not read the file. To change the tag, set `scoring` in `window.GNOMON_CONFIG`, or change the copy and the file together.
+
+### The reporting rule
+
+Report the measures first. Report the measurement rate: measured impressions divided by delivered impressions. Mark each figure as live or modelled. If you report a score, publish its weights, gates and band limits with it.
+
+### The paper
+
+The paper *Advertising and Attention* gives the full method, its limits and a proposed calibration protocol. The protocol has not been run. A link to the paper will be added here when it is published.
 
 ## Licence
 
