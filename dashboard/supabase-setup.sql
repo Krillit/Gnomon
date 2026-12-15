@@ -1,6 +1,7 @@
 -- ============================================================
 -- Gnomon Dashboard — Supabase SQL Setup
 -- ============================================================
+-- Run sql/raw_data.sql first so the raw_data table exists.
 -- Run this ONCE in your Supabase SQL Editor before using the dashboard.
 -- How: supabase.com → your project → SQL Editor → New query → paste → Run
 -- ============================================================
