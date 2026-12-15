@@ -6,7 +6,7 @@
 
 **Architecture:** A single static HTML file (`tools/tag-generator.html`) with vanilla JS. No server required — it runs by opening the file in a browser. It takes human-readable inputs (advertiser, campaign, platform, sizes), enforces a `cid` naming convention, and outputs the complete ready-to-paste tag (Format A, B, or pixel URL). `AD_OPS_GUIDE.md` is updated to document the naming convention and link to the tool.
 
-**Tech Stack:** Vanilla HTML/CSS/JS only. No frameworks, no npm, no external dependencies. Matches the CLAUDE.md code rules.
+**Tech Stack:** Vanilla HTML/CSS/JS only. No frameworks, no npm, no external dependencies.
 
 ---
 
@@ -14,7 +14,7 @@
 - **Publisher attribution** — adding `&domain=%%SITE%%` to pixel URLs: Ad Ops task, no engineering needed
 - **Database migration** — Sheets → BigQuery/PostgreSQL: engineering gate
 - **`campaign_name` as a new data field** — adding a new column to the Sheet: phase 2
-- **Tier 2/3 signals, Path B, reporting API** — all Engineering Gates in CLAUDE.md
+- **Tier 2/3 signals, Path B, reporting API** — out of scope for this plan
 
 ---
 
