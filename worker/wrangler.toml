@@ -1,0 +1,77 @@
+# ============================================================================
+# Cloudflare Worker Configuration
+# ============================================================================
+# This file configures the Cloudflare Worker for deployment.
+#
+# USAGE:
+#   npx wrangler deploy    - Deploy the worker to Cloudflare
+#   npx wrangler tail      - Stream live logs from the deployed worker
+#   npx wrangler dev       - Run the worker locally for testing
+#
+# REFERENCE: https://developers.cloudflare.com/workers/wrangler/configuration/
+# ============================================================================
+
+# Worker name. Deploying creates or updates "gnomon" at
+# https://gnomon.<your-account-subdomain>.workers.dev
+name = "gnomon"
+
+# Main entry point (the JavaScript file to deploy)
+main = "index.js"
+
+# Compatibility date (use latest features as of this date)
+compatibility_date = "2024-01-01"
+
+# ============================================================================
+# ENVIRONMENT VARIABLES
+# ============================================================================
+# These are non-sensitive values that can be committed to git.
+# They're available in the worker as env.VARIABLE_NAME
+
+# No plain-text vars needed — all config via secrets (SUPABASE_URL, SUPABASE_ANON_KEY)
+
+# ============================================================================
+# SECRETS (DO NOT COMMIT)
+# ============================================================================
+# Sensitive values like credentials are set via CLI and stored encrypted:
+#
+#   npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_EMAIL
+#   npx wrangler secret put GOOGLE_PRIVATE_KEY
+#   npx wrangler secret put GOOGLE_SHEET_ID
+#
+# Once set, they're available in the worker as env.SECRET_NAME
+# They are NOT stored in this file (keeping credentials secure)
+#
+# Required secrets:
+#   - SUPABASE_URL:      https://your-project-ref.supabase.co
+#   - SUPABASE_ANON_KEY: anon/public key from Supabase Settings → API
+# ============================================================================
+
+# ============================================================================
+# ROUTES (OPTIONAL)
+# ============================================================================
+# Uncomment to map the worker to a custom domain:
+#
+# Optional custom domain. Nothing is routed until you uncomment this
+# and the zone is on the same Cloudflare account.
+#
+# routes = [
+#   { pattern = "attention.example.com/*", zone_name = "example.com" }
+# ]
+#
+# By default, the worker deploys to: https://gnomon.<your-subdomain>.workers.dev
+# ============================================================================
+
+# ============================================================================
+# LIMITS & SETTINGS
+# ============================================================================
+
+# CPU time limit per request (in milliseconds)
+# Default is 50ms on free tier, 50-50000ms on paid
+# Our worker should complete in <10ms typically
+# cpu_ms = 50
+
+# Compatibility flags (optional - enables specific features)
+# compatibility_flags = []
+
+# Usage model (optional - "bundled" for free tier, "unbound" for paid)
+# usage_model = "bundled"

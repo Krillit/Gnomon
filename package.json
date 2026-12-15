@@ -1,0 +1,10 @@
+{
+  "name": "gnomon",
+  "description": "Gnomon, an open attention measurement standard.",
+  "license": "Apache-2.0",
+  "author": "Gnomon contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Krillit/Gnomon.git"
+  }
+}

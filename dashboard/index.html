@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gnomon Dashboard</title>
+  <meta name="description" content="Gnomon attention dashboard. Attentive seconds, APT, and the Gnomon Score.">
+
+  <!-- Google Fonts: Unbounded for titles, Poppins for everything else -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Chart.js for bar charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ============================================================
+       GNOMON DESIGN TOKENS — no gradients
+       ============================================================ */
+    :root {
+      --bg:           #0A0A0F;
+      --surface-1:    #121218;
+      --surface-2:    #1A1A22;
+      --surface-3:    #2A2A35;
+
+      --text:         #FFFFFF;
+      --text-muted:   #C8C8D0;
+      --text-dim:     #7A7A85;
+
+      --purple:       #5C26FF;
+      --purple-light: #8A5CFF;
+      --green:        #00E87B;
+      --error:        #FF4D6A;
+      --warning:      #FFB84D;
+
+      --border:       rgba(255,255,255,0.08);
+      --border-hover: rgba(255,255,255,0.15);
+
+      --font-title:   'Unbounded', system-ui, sans-serif;
+      --font-body:    'Poppins',   system-ui, sans-serif;
+    }
+
+    /* ============================================================
+       RESET & BASE
+       ============================================================ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    .brand-mark {
+      font-family: var(--font-title);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      font-size: 18px;
+    }
+
+    body {
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* ============================================================
+       PASSWORD GATE
+       ============================================================ */
+    #password-gate {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    #password-gate.hidden { display: none; }
+
+    .gate-box {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 40px;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+    }
+    .gate-logo { margin-bottom: 28px; }
+    .gate-label {
+      font-family: var(--font-title);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 24px;
+    }
+    .gate-input {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .gate-input:focus { border-color: var(--purple); }
+    .gate-btn {
+      width: 100%;
+      background: var(--purple);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .gate-btn:hover { background: #4A1ECC; }
+    .gate-error { color: var(--error); font-size: 12px; margin-top: 10px; min-height: 18px; }
+
+    /* ============================================================
+       LAYOUT
+       ============================================================ */
+    #app { display: none; }
+    #app.visible { display: block; }
+
+    header {
+      background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .header-title {
+      font-family: var(--font-title);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+    .header-divider { width: 1px; height: 20px; background: var(--border); }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+
+    /* ============================================================
+       DATE CONTROLS
+       ============================================================ */
+    .date-controls { display: flex; align-items: center; gap: 6px; }
+    .date-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .date-btn:hover  { border-color: var(--border-hover); color: var(--text); }
+    .date-btn.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+    .date-sep { color: var(--text-dim); font-size: 12px; padding: 0 2px; }
+    .date-input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 12px;
+      padding: 5px 10px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .date-input:focus { border-color: var(--purple); }
+
+    /* Refresh button */
+    .refresh-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .refresh-btn:hover { border-color: var(--border-hover); color: var(--text); }
+    .spin { display: inline-block; }
+    .spin.spinning { animation: spin 0.7s linear infinite; }
+
+    /* ============================================================
+       TABS
+       ============================================================ */
+    .tabs {
+      display: flex;
+      padding: 0 32px;
+      background: var(--surface-1);
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-dim);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover  { color: var(--text-muted); }
+    .tab-btn.active { color: var(--text); border-bottom-color: var(--purple); }
+
+    .tab-panel         { display: none; padding: 28px 32px; }
+    .tab-panel.active  { display: block; }
+
+    /* ============================================================
+       SUMMARY CARDS
+       ============================================================ */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+    }
+    .card-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+    .card-value {
+      font-size: 30px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+    .card-value.green  { color: var(--green); }
+    .card-value.purple { color: var(--purple-light); }
+    .card-sub { font-size: 12px; color: var(--text-dim); }
+
+    /* ============================================================
+       CHARTS
+       ============================================================ */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .chart-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+    }
+    .chart-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .chart-container { position: relative; height: 220px; }
+
+    /* ============================================================
+       TABLE (shared styles for both tabs)
+       ============================================================ */
+    .table-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .table-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-title { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .table-count { font-size: 12px; color: var(--text-dim); }
+    .table-wrap  { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+    thead th {
+      background: var(--surface-2);
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 10px 16px;
+      text-align: left;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody td { padding: 10px 16px; color: var(--text-muted); white-space: nowrap; }
+    tbody td.primary { color: var(--text); font-weight: 500; }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      border-top: 1px solid var(--border);
+    }
+    .pagination-info { font-size: 12px; color: var(--text-dim); }
+    .pagination-btns { display: flex; gap: 8px; }
+    .page-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--border-hover); color: var(--text); }
+    .page-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* ============================================================
+       BAND BADGES
+       ============================================================ */
+    .band {
+      display: inline-block;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .band-premium    { background: rgba(92,38,255,0.2);   color: #8A5CFF; }
+    .band-high       { background: rgba(138,92,255,0.2);  color: #B89EFF; }
+    .band-moderate   { background: rgba(0,232,123,0.15);  color: #00E87B; }
+    .band-low        { background: rgba(255,184,77,0.15); color: #FFB84D; }
+    .band-negligible { background: rgba(122,122,133,0.2); color: #7A7A85; }
+    .band-pixel      { background: rgba(122,122,133,0.15);color: #7A7A85; }
+
+    /* ============================================================
+       TAG HEALTH
+       ============================================================ */
+    .alert-banner {
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      line-height: 1.5;
+    }
+    .alert-banner.ok      { background: rgba(0,232,123,0.08);  border: 1px solid rgba(0,232,123,0.25);  color: #00E87B; }
+    .alert-banner.warning { background: rgba(255,184,77,0.08); border: 1px solid rgba(255,184,77,0.25); color: #FFB84D; }
+    .alert-banner.error   { background: rgba(255,77,106,0.08); border: 1px solid rgba(255,77,106,0.25); color: #FF4D6A; }
+
+    .tag-type {
+      display: inline-block;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      text-transform: uppercase;
+    }
+    .tag-type.js    { background: rgba(0,232,123,0.15);  color: #00E87B; }
+    .tag-type.pixel { background: rgba(255,77,106,0.15); color: #FF4D6A; }
+    .tag-type.mixed { background: rgba(255,184,77,0.15); color: #FFB84D; }
+
+    /* Coloured metric values */
+    .ok   { color: #00E87B; font-weight: 600; }
+    .warn { color: #FFB84D; font-weight: 600; }
+    .bad  { color: #FF4D6A; font-weight: 600; }
+
+    /* ============================================================
+       LOADING / EMPTY STATES
+       ============================================================ */
+    .state-msg {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-dim);
+      font-size: 13px;
+    }
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--surface-3);
+      border-top-color: var(--purple);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 1100px) {
+      .cards-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 760px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      header, .tabs, .tab-panel { padding-left: 16px; padding-right: 16px; }
+      .header-title { display: none; }
+      .header-divider { display: none; }
+    }
+    @media (max-width: 500px) {
+      .cards-grid { grid-template-columns: 1fr 1fr; }
+      .date-controls .date-input { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- ============================================================
+     PASSWORD GATE
+     Shown on first load. Stores auth in sessionStorage for this tab.
+     The visitor is asked again after the browser is closed.
+     ============================================================ -->
+<div id="password-gate">
+  <div class="gate-box">
+    <div class="gate-logo">
+      <span class="brand-mark">Gnomon</span>
+    </div>
+    <p class="gate-label">Attention Dashboard</p>
+    <input type="password" id="gate-input" class="gate-input" placeholder="Enter password" autocomplete="current-password">
+    <button id="gate-submit" class="gate-btn">Unlock</button>
+    <p id="gate-error" class="gate-error"></p>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     MAIN APP (hidden until unlocked)
+     ============================================================ -->
+<div id="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-left">
+      <span class="brand-mark">Gnomon</span>
+      <div class="header-divider"></div>
+      <span class="header-title">Attention Dashboard</span>
+    </div>
+
+    <div class="header-right">
+      <div class="date-controls">
+        <button class="date-btn active" data-range="today">Today</button>
+        <button class="date-btn" data-range="7d">7d</button>
+        <button class="date-btn" data-range="30d">30d</button>
+        <span class="date-sep">|</span>
+        <input type="date" id="date-from" class="date-input" title="From date">
+        <span class="date-sep" style="color:var(--text-dim)">→</span>
+        <input type="date" id="date-to" class="date-input" title="To date">
+      </div>
+      <button class="refresh-btn" id="refresh-btn">
+        <span id="refresh-icon" class="spin">↻</span> Refresh
+      </button>
+    </div>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="overview">Overview</button>
+    <button class="tab-btn" data-tab="taghealth">Tag Health</button>
+  </div>
+
+
+  <!-- ============================================================
+       OVERVIEW TAB
+       ============================================================ -->
+  <div id="tab-overview" class="tab-panel active">
+
+    <!-- Summary cards -->
+    <div class="cards-grid">
+      <div class="card">
+        <div class="card-label">Total Beacons</div>
+        <div class="card-value" id="stat-beacons">—</div>
+        <div class="card-sub" id="stat-beacons-sub">delivered · measured</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Measurement Rate</div>
+        <div class="card-value green" id="stat-mrate">—</div>
+        <div class="card-sub">JS measured vs delivered</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Avg Gnomon Score</div>
+        <div class="card-value purple" id="stat-gnomon">—</div>
+        <div class="card-sub">JS-measured impressions only</div>
+      </div>
+      <div class="card">
+        <div class="card-label">MRC Viewability</div>
+        <div class="card-value green" id="stat-mrc">—</div>
+        <div class="card-sub">Of measured impressions</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Beacon Volume Over Time</div>
+        <div class="chart-container"><canvas id="chart-volume"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Gnomon Score distribution</div>
+        <div class="chart-container"><canvas id="chart-bands"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Raw data table -->
+    <div class="table-card">
+      <div class="table-header">
+        <span class="table-title">Raw Beacons</span>
+        <span class="table-count" id="raw-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Campaign</th>
+              <th>Placement</th>
+              <th>Score</th>
+              <th>Band</th>
+              <th>MRC</th>
+              <th>Device</th>
+              <th>Size</th>
+              <th>Type</th>
+            </tr>
+          </thead>
+          <tbody id="raw-tbody">
+            <tr><td colspan="9" class="state-msg"><span class="spinner"></span>Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span class="pagination-info" id="page-info">—</span>
+        <div class="pagination-btns">
+          <button class="page-btn" id="prev-btn" disabled>← Prev</button>
+          <button class="page-btn" id="next-btn" disabled>Next →</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /#tab-overview -->
+
+
+  <!-- ============================================================
+       TAG HEALTH TAB
+       ============================================================ -->
+  <div id="tab-taghealth" class="tab-panel">
+
+    <!-- Alert banner — shows issues at a glance -->
+    <div id="tag-alert"></div>
+
+    <div class="table-card">
+      <div class="table-header">
+        <span class="table-title">Campaign Tag Health</span>
+        <span class="table-count" id="tag-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Campaign</th>
+              <th>Delivered</th>
+              <th>Measured</th>
+              <th>Meas. Rate</th>
+              <th>Tag Type</th>
+              <th>Last Beacon</th>
+              <th>Unknown IDs</th>
+              <th>Browser Support</th>
+            </tr>
+          </thead>
+          <tbody id="tag-tbody">
+            <tr><td colspan="8" class="state-msg"><span class="spinner"></span>Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /#tab-taghealth -->
+
+</div><!-- /#app -->
+
+
+<script>
+// ============================================================
+// CONFIG — copy .env.example and fill these locally. Do not commit values.
+// ============================================================
+// SUPABASE_URL, SUPABASE_ANON_KEY, and DASHBOARD_PASSWORD live in .env
+// for the scanner and Worker. This static page cannot read that file, so
+// paste the same values here when you deploy, and keep them out of git.
+
+const SUPABASE_URL = ''; // SUPABASE_URL
+const SUPABASE_KEY = ''; // SUPABASE_ANON_KEY
+const PASSWORD     = ''; // DASHBOARD_PASSWORD
+
+
+// ============================================================
+// PASSWORD GATE
+// ============================================================
+
+const gateEl  = document.getElementById('password-gate');
+const appEl   = document.getElementById('app');
+const gateIn  = document.getElementById('gate-input');
+const gateBtn = document.getElementById('gate-submit');
+const gateErr = document.getElementById('gate-error');
+
+function isAuthed() {
+  return sessionStorage.getItem('gnomon_auth') === '1';
+}
+
+function unlock() {
+  if (gateIn.value === PASSWORD) {
+    // Remember for this browser tab session — cleared when browser closes
+    sessionStorage.setItem('gnomon_auth', '1');
+    gateEl.classList.add('hidden');
+    appEl.classList.add('visible');
+    loadAll();
+  } else {
+    gateErr.textContent = 'Incorrect password.';
+    gateIn.value = '';
+    gateIn.focus();
+  }
+}
+
+gateBtn.addEventListener('click', unlock);
+gateIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') unlock(); });
+
+// Skip gate if already authenticated this session
+if (isAuthed()) {
+  gateEl.classList.add('hidden');
+  appEl.classList.add('visible');
+}
+
+
+// ============================================================
+// DATE RANGE
+// ============================================================
+
+// Returns { start, end } as ISO strings based on the active preset
+// or the custom date picker inputs.
+function getDateRange() {
+  const fromVal = document.getElementById('date-from').value;
+  const toVal   = document.getElementById('date-to').value;
+
+  // Custom range: both inputs filled
+  if (fromVal && toVal) {
+    return {
+      start: new Date(fromVal + 'T00:00:00').toISOString(),
+      end:   new Date(toVal   + 'T23:59:59').toISOString(),
+    };
+  }
+
+  const now    = new Date();
+  const active = document.querySelector('.date-btn.active');
+  const preset = active ? active.dataset.range : 'today';
+
+  if (preset === 'today') {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const end   = new Date(start.getTime() + 86400000);
+    return { start: start.toISOString(), end: end.toISOString() };
+  }
+
+  if (preset === '7d') {
+    const end   = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const start = new Date(end.getTime() - 7 * 86400000);
+    return { start: start.toISOString(), end: end.toISOString() };
+  }
+
+  if (preset === '30d') {
+    const end   = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    const start = new Date(end.getTime() - 30 * 86400000);
+    return { start: start.toISOString(), end: end.toISOString() };
+  }
+
+  // Fallback: today
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return { start: start.toISOString(), end: new Date(start.getTime() + 86400000).toISOString() };
+}
+
+// Preset buttons
+document.querySelectorAll('.date-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('date-from').value = '';
+    document.getElementById('date-to').value   = '';
+    loadAll();
+  });
+});
+
+// Custom date inputs — reload when both are filled
+['date-from', 'date-to'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    const from = document.getElementById('date-from').value;
+    const to   = document.getElementById('date-to').value;
+    if (from && to) {
+      document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'));
+      loadAll();
+    }
+  });
+});
+
+// Refresh button — re-fetches all data
+document.getElementById('refresh-btn').addEventListener('click', () => {
+  const icon = document.getElementById('refresh-icon');
+  icon.classList.add('spinning');
+  loadAll().finally(() => icon.classList.remove('spinning'));
+});
+
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+  });
+});
+
+
+// ============================================================
+// SUPABASE HELPERS
+// ============================================================
+
+// Call a stored SQL function via Supabase RPC.
+// WHY RPC: aggregation queries (SUM, AVG, GROUP BY) can't be expressed
+// cleanly in PostgREST's URL syntax — a stored function is cleaner and faster.
+async function rpc(fnName, params) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+    method: 'POST',
+    headers: {
+      'apikey':        SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+      'Content-Type':  'application/json',
+    },
+    body: JSON.stringify(params),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`RPC ${fnName} failed (${res.status}): ${errText}`);
+  }
+
+  return res.json();
+}
+
+// Fetch paginated rows from raw_data with date filtering.
+// WHY manual query string: URLSearchParams drops duplicate keys, but
+// we need both timestamp_served=gte.X and timestamp_served=lt.Y.
+async function fetchRawRows(range, offset, pageSize) {
+  const qs = [
+    `timestamp_served=gte.${encodeURIComponent(range.start)}`,
+    `timestamp_served=lt.${encodeURIComponent(range.end)}`,
+    `order=timestamp_served.desc`,
+    `limit=${pageSize}`,
+    `offset=${offset}`,
+    `select=timestamp_served,campaign_id,placement_id,attention_score,attention_band,viewable_mrc,device_type,ad_size,beacon_type,measured_impression`,
+  ].join('&');
+
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/raw_data?${qs}`, {
+    headers: {
+      'apikey':        SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+      'Prefer':        'count=exact',  // so Content-Range header gives us total rows
+    },
+  });
+
+  if (!res.ok) throw new Error(`Raw data fetch failed (${res.status})`);
+
+  // Content-Range: "0-49/12345" — we parse the total from after the "/"
+  const contentRange = res.headers.get('content-range') || '';
+  const total = parseInt(contentRange.split('/')[1]) || 0;
+  const data  = await res.json();
+
+  return { data, total };
+}
+
+
+// ============================================================
+// CHARTS
+// Stored at module level so we can destroy before re-creating
+// (Chart.js throws if you try to reuse a canvas that has a chart on it)
+// ============================================================
+
+let chartVolume = null;
+let chartBands  = null;
+
+// Gnomon Score band colours — aligned with the scoring system
+const BAND_COLORS = {
+  premium:    '#5C26FF',
+  high:       '#8A5CFF',
+  moderate:   '#00E87B',
+  low:        '#FFB84D',
+  negligible: '#7A7A85',
+};
+const BAND_ORDER = ['premium', 'high', 'moderate', 'low', 'negligible'];
+
+// Apply dark-theme defaults to all Chart.js instances on this page
+Chart.defaults.color       = '#7A7A85';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = "'Poppins', system-ui, sans-serif";
+Chart.defaults.font.size   = 11;
+
+function renderVolumeChart(rows, bucket) {
+  if (chartVolume) { chartVolume.destroy(); chartVolume = null; }
+  if (!rows || !rows.length) return;
+
+  const labels = rows.map(row => {
+    const d = new Date(row.period);
+    // Hourly buckets: show "14:00", daily: show "12 Apr"
+    return bucket === 'hour'
+      ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+      : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  });
+
+  chartVolume = new Chart(document.getElementById('chart-volume'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Beacons',
+        data: rows.map(r => r.count),
+        backgroundColor: '#5C26FF',
+        borderRadius: 4,
+        borderSkipped: false,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxRotation: 45, maxTicksLimit: 12 } },
+        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { precision: 0 } },
+      },
+    },
+  });
+}
+
+function renderBandsChart(rows) {
+  if (chartBands) { chartBands.destroy(); chartBands = null; }
+  if (!rows || !rows.length) return;
+
+  // Sort into the fixed band order, skip any band with 0 impressions
+  const sorted = BAND_ORDER
+    .map(band => ({ band, count: (rows.find(r => r.attention_band === band) || {}).count || 0 }))
+    .filter(r => r.count > 0);
+
+  chartBands = new Chart(document.getElementById('chart-bands'), {
+    type: 'bar',
+    data: {
+      labels: sorted.map(r => r.band.charAt(0).toUpperCase() + r.band.slice(1)),
+      datasets: [{
+        label: 'Impressions',
+        data: sorted.map(r => r.count),
+        backgroundColor: sorted.map(r => BAND_COLORS[r.band] || '#7A7A85'),
+        borderRadius: 4,
+        borderSkipped: false,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { precision: 0 } },
+      },
+    },
+  });
+}
+
+
+// ============================================================
+// OVERVIEW — SUMMARY CARDS
+// ============================================================
+
+async function loadSummary(range) {
+  const s = await rpc('get_dashboard_summary', { start_ts: range.start, end_ts: range.end });
+
+  document.getElementById('stat-beacons').textContent     = fmtNum(s.total_beacons);
+  document.getElementById('stat-beacons-sub').textContent =
+    `${fmtNum(s.total_delivered)} delivered · ${fmtNum(s.total_measured)} measured`;
+  document.getElementById('stat-mrate').textContent = s.measurement_rate != null ? s.measurement_rate + '%' : '—';
+  const averageScore = s.avg_gnomon_score;
+  document.getElementById('stat-gnomon').textContent = averageScore != null ? averageScore : '—';
+  document.getElementById('stat-mrc').textContent   = s.mrc_viewability != null ? s.mrc_viewability + '%' : '—';
+}
+
+
+// ============================================================
+// OVERVIEW — BEACON VOLUME CHART
+// ============================================================
+
+async function loadVolumeChart(range) {
+  // Use hourly granularity for ≤2 days (today, yesterday), daily for longer
+  const spanDays = (new Date(range.end) - new Date(range.start)) / 86400000;
+  const bucket   = spanDays <= 2 ? 'hour' : 'day';
+
+  const rows = await rpc('get_beacon_volume', { start_ts: range.start, end_ts: range.end, bucket });
+  renderVolumeChart(rows || [], bucket);
+}
+
+
+// ============================================================
+// OVERVIEW — GNOMON SCORE BANDS
+// ============================================================
+
+async function loadBandsChart(range) {
+  const rows = await rpc('get_gnomon_distribution', { start_ts: range.start, end_ts: range.end });
+  renderBandsChart(rows || []);
+}
+
+
+// ============================================================
+// OVERVIEW — RAW DATA TABLE (paginated, 50 rows per page)
+// ============================================================
+
+const PAGE_SIZE = 50;
+let currentPage = 0;
+
+async function loadRawTable(range, page) {
+  const tbody = document.getElementById('raw-tbody');
+  tbody.innerHTML = `<tr><td colspan="9" class="state-msg"><span class="spinner"></span>Loading…</td></tr>`;
+
+  const offset = page * PAGE_SIZE;
+  const { data, total } = await fetchRawRows(range, offset, PAGE_SIZE);
+
+  currentPage = page;
+
+  if (!data || !data.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="state-msg">No beacons for this period.</td></tr>`;
+    document.getElementById('page-info').textContent = 'No results';
+    document.getElementById('raw-count').textContent = '';
+    document.getElementById('prev-btn').disabled = true;
+    document.getElementById('next-btn').disabled = true;
+    return;
+  }
+
+  tbody.innerHTML = data.map(row => {
+    const time = new Date(row.timestamp_served).toLocaleString('en-GB', {
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
+    const band = row.attention_band || 'negligible';
+    const isMeasured = row.measured_impression === 1 || row.measured_impression === true;
+
+    return `<tr>
+      <td>${esc(time)}</td>
+      <td class="primary">${esc(row.campaign_id)}</td>
+      <td>${esc(row.placement_id)}</td>
+      <td class="primary">${isMeasured ? row.attention_score : '—'}</td>
+      <td>${isMeasured
+        ? `<span class="band band-${band}">${band}</span>`
+        : `<span class="band band-pixel">pixel</span>`}</td>
+      <td class="${row.viewable_mrc ? 'ok' : ''}">${row.viewable_mrc ? '✓' : '—'}</td>
+      <td>${esc(row.device_type) || '—'}</td>
+      <td>${esc(row.ad_size) || '—'}</td>
+      <td>${esc(row.beacon_type) || '—'}</td>
+    </tr>`;
+  }).join('');
+
+  const from  = page * PAGE_SIZE + 1;
+  const to    = Math.min((page + 1) * PAGE_SIZE, total);
+  const pages = Math.ceil(total / PAGE_SIZE);
+
+  document.getElementById('page-info').textContent   = `${fmtNum(from)}–${fmtNum(to)} of ${fmtNum(total)}`;
+  document.getElementById('raw-count').textContent   = `${fmtNum(total)} beacons`;
+  document.getElementById('prev-btn').disabled       = page === 0;
+  document.getElementById('next-btn').disabled       = page >= pages - 1;
+  document.getElementById('prev-btn').onclick        = () => loadRawTable(range, page - 1);
+  document.getElementById('next-btn').onclick        = () => loadRawTable(range, page + 1);
+}
+
+
+// ============================================================
+// TAG HEALTH TAB
+// ============================================================
+
+async function loadTagHealth(range) {
+  const tbody = document.getElementById('tag-tbody');
+  tbody.innerHTML = `<tr><td colspan="9" class="state-msg"><span class="spinner"></span>Loading…</td></tr>`;
+
+  const rows = await rpc('get_tag_health', { start_ts: range.start, end_ts: range.end });
+
+  if (!rows || !rows.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="state-msg">No data for this period.</td></tr>`;
+    document.getElementById('tag-alert').innerHTML = '';
+    document.getElementById('tag-count').textContent = '';
+    return;
+  }
+
+  // Count issues for the alert banner
+  const now       = Date.now();
+  const pixelOnly = rows.filter(r => Number(r.js_count) === 0).length;
+  const hasUnknown= rows.filter(r => Number(r.unknown_ids) > 0).length;
+  const stale     = rows.filter(r => (now - new Date(r.last_beacon).getTime()) > 86400000).length;
+
+  const issues = [];
+  if (pixelOnly  > 0) issues.push(`${pixelOnly} campaign${pixelOnly > 1 ? 's' : ''} using pixel-only tags — no Gnomon Score`);
+  if (hasUnknown > 0) issues.push(`${hasUnknown} campaign${hasUnknown > 1 ? 's' : ''} with unknown/missing IDs`);
+  if (stale      > 0) issues.push(`${stale} campaign${stale > 1 ? 's' : ''} with no beacon in 24h`);
+
+  const alertEl = document.getElementById('tag-alert');
+  if (issues.length === 0) {
+    alertEl.innerHTML = `<div class="alert-banner ok">✓ All campaigns look healthy for this period.</div>`;
+  } else if (pixelOnly > 0 || hasUnknown > 0) {
+    alertEl.innerHTML = `<div class="alert-banner error">⚠ ${issues.join(' &nbsp;·&nbsp; ')}</div>`;
+  } else {
+    alertEl.innerHTML = `<div class="alert-banner warning">⚠ ${issues.join(' &nbsp;·&nbsp; ')}</div>`;
+  }
+
+  document.getElementById('tag-count').textContent = `${rows.length} campaign${rows.length !== 1 ? 's' : ''}`;
+
+  tbody.innerHTML = rows.map(row => {
+    const rate      = Number(row.measurement_rate);
+    const rateClass = rate >= 80 ? 'ok' : rate >= 50 ? 'warn' : 'bad';
+    const rateStr   = row.measurement_rate != null ? rate + '%' : '—';
+
+    // Tag type: JS only, Pixel Only, or Mixed
+    const jsCount    = Number(row.js_count);
+    const pixCount   = Number(row.pixel_count);
+    let tagLabel, tagClass;
+    if (jsCount > 0 && pixCount > 0)   { tagLabel = 'Mixed';      tagClass = 'mixed'; }
+    else if (jsCount > 0)               { tagLabel = 'JS';         tagClass = 'js';    }
+    else                                { tagLabel = 'Pixel Only'; tagClass = 'pixel'; }
+
+    // Last beacon colour: red if >24h old, amber if >1h
+    const ageMs   = now - new Date(row.last_beacon).getTime();
+    const lastStr = new Date(row.last_beacon).toLocaleString('en-GB', {
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
+    const lastClass = ageMs > 86400000 ? 'bad' : ageMs > 3600000 ? 'warn' : '';
+
+    const unknownNum   = Number(row.unknown_ids) || 0;
+    const unknownClass = unknownNum > 0 ? 'bad' : 'ok';
+    const bsRate       = row.browser_support_rate != null ? Number(row.browser_support_rate) + '%' : '—';
+
+    return `<tr>
+      <td class="primary">${esc(row.campaign_id)}</td>
+      <td>${fmtNum(row.delivered)}</td>
+      <td>${fmtNum(row.measured)}</td>
+      <td class="${rateClass}">${rateStr}</td>
+      <td><span class="tag-type ${tagClass}">${tagLabel}</span></td>
+      <td class="${lastClass}">${esc(lastStr)}</td>
+      <td class="${unknownClass}">${unknownNum}</td>
+      <td>${esc(bsRate)}</td>
+    </tr>`;
+  }).join('');
+}
+
+
+// ============================================================
+// LOAD ALL — runs on auth, date change, and refresh
+// All four data loads run in parallel for speed.
+// Promise.allSettled means one failure won't block the others.
+// ============================================================
+
+async function loadAll() {
+  if (!isAuthed()) return;
+
+  const range = getDateRange();
+
+  await Promise.allSettled([
+    loadSummary(range).catch(showError('summary')),
+    loadVolumeChart(range).catch(showError('volume chart')),
+    loadBandsChart(range).catch(showError('bands chart')),
+    loadRawTable(range, 0).catch(showError('raw table')),
+    loadTagHealth(range).catch(showError('tag health')),
+  ]);
+}
+
+// Returns a function that logs a named error to the console.
+// WHY: the dashboard should never crash even if one query fails —
+// show the rest of the data and log the failure quietly.
+function showError(name) {
+  return (err) => console.error(`[Gnomon] ${name} failed:`, err);
+}
+
+
+// ============================================================
+// UTILITIES
+// ============================================================
+
+// Format numbers with thousand-separator commas: 12345 → "12,345"
+function fmtNum(n) {
+  if (n == null || n === '') return '—';
+  return Number(n).toLocaleString('en-GB');
+}
+
+// Escape HTML before inserting user-supplied strings into the DOM.
+// WHY: campaign/placement IDs come from publisher tags and could
+// theoretically contain HTML characters — this prevents XSS.
+function esc(str) {
+  if (str == null || str === '') return '—';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+
+// ============================================================
+// INIT — kick off on page load if already authenticated
+// ============================================================
+if (isAuthed()) {
+  loadAll();
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gnomon tag generator</title>
+  <meta name="description" content="Build Gnomon attention tags for CM360, DV360, Beeswax, and exchange creatives.">
+  <style>
+    /* ── Reset & base ─────────────────────────────────────────── */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      color: #1a1a2e;
+      background: #f5f6fa;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    /* ── Header ───────────────────────────────────────────────── */
+    header {
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1a1a2e;
+    }
+
+    header p {
+      margin-top: 4px;
+      font-size: 13px;
+      color: #666;
+    }
+
+    header .version-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 8px;
+      background: #e8f0fe;
+      color: #3d6bd4;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    /* ── Two-column layout ────────────────────────────────────── */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ── Card ─────────────────────────────────────────────────── */
+    .card {
+      background: #fff;
+      border: 1px solid #e0e4ef;
+      border-radius: 10px;
+      padding: 24px;
+    }
+
+    .card h2 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #888;
+      margin-bottom: 20px;
+    }
+
+    /* ── Form fields ──────────────────────────────────────────── */
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 5px;
+    }
+
+    .field input[type="text"],
+    .field input[type="month"],
+    .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #d0d5e8;
+      border-radius: 6px;
+      font-size: 13px;
+      color: #1a1a2e;
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input[type="text"]:focus,
+    .field input[type="month"]:focus,
+    .field select:focus {
+      border-color: #3d6bd4;
+      box-shadow: 0 0 0 3px rgba(61, 107, 212, 0.1);
+    }
+
+    /* Radio group */
+    .radio-group {
+      display: flex;
+      gap: 20px;
+      margin-top: 2px;
+    }
+
+    .radio-group label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 400;
+      color: #1a1a2e;
+      cursor: pointer;
+    }
+
+    .radio-group input[type="radio"] {
+      accent-color: #3d6bd4;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Checkbox */
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      accent-color: #3d6bd4;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .checkbox-row label {
+      font-size: 13px;
+      font-weight: 400;
+      color: #1a1a2e;
+      cursor: pointer;
+    }
+
+    /* Hidden field */
+    .field.hidden {
+      display: none;
+    }
+
+    /* Divider between form sections */
+    .field-divider {
+      border: none;
+      border-top: 1px solid #eef0f7;
+      margin: 20px 0;
+    }
+
+    /* ── Warning banner ───────────────────────────────────────── */
+    .warning {
+      display: none;
+      background: #fffbea;
+      border: 1px solid #f0c040;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #7a5800;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .warning.visible {
+      display: block;
+    }
+
+    .warning strong {
+      font-weight: 700;
+    }
+
+    /* ── IAS wrapping warning — amber, shown for all JS tag platforms ── */
+    .ias-warning {
+      display: none;
+      background: #fff8ec;
+      border: 1px solid #e8a820;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #7a4800;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .ias-warning.visible {
+      display: block;
+    }
+
+    .ias-warning strong {
+      font-weight: 700;
+    }
+
+    /* ── Pixel-only warning — red, shown for delivery-only platforms ── */
+    .pixel-only-warning {
+      display: none;
+      background: #fff2f0;
+      border: 1px solid #e06050;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #8b1a0a;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .pixel-only-warning.visible {
+      display: block;
+    }
+
+    .pixel-only-warning strong {
+      font-weight: 700;
+    }
+
+    /* ── Required fields error banner ─────────────────────────── */
+    .required-warning {
+      display: none;
+      background: #fff5f5;
+      border: 1px solid #f5c0c0;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #c0392b;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .required-warning.visible {
+      display: block;
+    }
+
+    /* Required field label indicator */
+    .required-star {
+      color: #c0392b;
+      margin-left: 2px;
+    }
+
+    /* Input error highlight — shown on required fields when empty */
+    .input-error {
+      border-color: #f5c0c0 !important;
+      background: #fff8f8 !important;
+    }
+
+    /* ── Output blocks ────────────────────────────────────────── */
+    .output-block {
+      margin-bottom: 20px;
+    }
+
+    .output-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .output-block label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 5px;
+    }
+
+    .output-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .output-row input[type="text"],
+    .output-row textarea {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid #d0d5e8;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+      color: #1a1a2e;
+      background: #f8f9fd;
+      resize: vertical;
+      outline: none;
+    }
+
+    .output-row textarea {
+      min-height: 140px;
+      line-height: 1.55;
+    }
+
+    .output-row button {
+      flex-shrink: 0;
+      padding: 8px 14px;
+      background: #3d6bd4;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      align-self: flex-start;
+      transition: background 0.15s;
+    }
+
+    .output-row button:hover {
+      background: #2f57b5;
+    }
+
+    .output-row button:active {
+      background: #264da0;
+    }
+
+    /* ── Platform hint label ──────────────────────────────────── */
+    .platform-hint {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #888;
+      line-height: 1.4;
+    }
+
+    /* ── Pixel-url note ───────────────────────────────────────── */
+    .pixel-note {
+      display: none;
+      margin-top: 8px;
+      background: #fef3f2;
+      border: 1px solid #f5c2be;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #7a2b25;
+      line-height: 1.45;
+    }
+
+    .pixel-note.visible {
+      display: block;
+    }
+
+    /* ── Size info panel (shown when single size field is empty) ── */
+    .size-info-panel {
+      display: none;
+      margin-top: 8px;
+      background: #eff6ff;
+      border-left: 3px solid #3b82f6;
+      border-radius: 0 4px 4px 0;
+      padding: 8px 12px;
+      font-size: 11px;
+      color: #1e40af;
+      line-height: 1.55;
+    }
+
+    .size-info-panel.visible {
+      display: block;
+    }
+
+    /* ── Mode toggle (Single tag / Multiple sizes) ────────────── */
+    .mode-toggle {
+      display: flex;
+      margin-bottom: 12px;
+      border: 1px solid #d0d5e8;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .mode-toggle button {
+      flex: 1;
+      padding: 7px 10px;
+      border: none;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .mode-toggle button + button {
+      border-left: 1px solid #d0d5e8;
+    }
+
+    .mode-toggle button.active {
+      background: #3d6bd4;
+      color: #fff;
+    }
+
+    .mode-toggle button:hover:not(.active) {
+      background: #f0f3fc;
+      color: #3d6bd4;
+    }
+
+    /* ── Bulk size checklist panel ────────────────────────────── */
+    #bulkSizePanel {
+      display: none;
+      margin-bottom: 16px;
+      border: 1px solid #d0d5e8;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    #bulkSizePanel.visible {
+      display: block;
+    }
+
+    .bulk-list-header {
+      display: flex;
+      gap: 8px;
+      padding: 8px 10px;
+      background: #f8f9fd;
+      border-bottom: 1px solid #e0e4ef;
+    }
+
+    .bulk-list-header button {
+      padding: 4px 10px;
+      border: 1px solid #d0d5e8;
+      border-radius: 4px;
+      background: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      color: #444;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .bulk-list-header button:hover {
+      background: #e8f0fe;
+      color: #3d6bd4;
+      border-color: #3d6bd4;
+    }
+
+    /* Each size row in the checklist */
+    .size-check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-bottom: 1px solid #f0f2f8;
+      font-size: 12px;
+      color: #1a1a2e;
+    }
+
+    .size-check-row:last-child {
+      border-bottom: none;
+    }
+
+    .size-check-row input[type="checkbox"] {
+      accent-color: #3d6bd4;
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .size-check-row .size-label {
+      flex: 1;
+    }
+
+    .size-check-row .size-label strong {
+      font-weight: 600;
+    }
+
+    .size-check-row .size-label span {
+      color: #888;
+      margin-left: 4px;
+    }
+
+    /* Remove button for custom sizes in the checklist */
+    .size-check-row .remove-custom-btn {
+      padding: 1px 6px;
+      border: 1px solid #f5c2be;
+      border-radius: 3px;
+      background: #fff;
+      font-size: 10px;
+      color: #c0392b;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.12s;
+    }
+
+    .size-check-row .remove-custom-btn:hover {
+      background: #fef3f2;
+    }
+
+    /* Add custom size row at the bottom of the checklist */
+    .bulk-add-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 8px 10px;
+      background: #f8f9fd;
+      border-top: 1px solid #e0e4ef;
+    }
+
+    .bulk-add-row input[type="text"] {
+      flex: 1;
+      padding: 5px 8px;
+      border: 1px solid #d0d5e8;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #1a1a2e;
+      background: #fff;
+      outline: none;
+    }
+
+    .bulk-add-row input[type="text"]:focus {
+      border-color: #3d6bd4;
+      box-shadow: 0 0 0 2px rgba(61, 107, 212, 0.1);
+    }
+
+    .bulk-add-row button {
+      padding: 5px 10px;
+      border: none;
+      border-radius: 4px;
+      background: #3d6bd4;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s;
+    }
+
+    .bulk-add-row button:hover {
+      background: #2f57b5;
+    }
+
+    .bulk-add-error {
+      display: none;
+      font-size: 11px;
+      color: #c0392b;
+      padding: 0 10px 6px;
+      background: #f8f9fd;
+    }
+
+    .bulk-add-error.visible {
+      display: block;
+    }
+
+    /* ── Bulk output panel ────────────────────────────────────── */
+    #bulkOutputPanel {
+      display: none;
+    }
+
+    #bulkOutputPanel.visible {
+      display: block;
+    }
+
+    /* "Copy all" button sits above the stacked list */
+    .bulk-copy-all-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+    }
+
+    .bulk-copy-all-row button {
+      padding: 7px 14px;
+      border: none;
+      border-radius: 6px;
+      background: #1a1a2e;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .bulk-copy-all-row button:hover {
+      background: #2d2d4e;
+    }
+
+    /* Individual bulk output item */
+    .bulk-output-item {
+      margin-bottom: 16px;
+    }
+
+    .bulk-output-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .bulk-output-item .bulk-item-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 4px;
+    }
+
+    .bulk-output-item textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #d0d5e8;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+      color: #1a1a2e;
+      background: #f8f9fd;
+      resize: vertical;
+      outline: none;
+      line-height: 1.55;
+    }
+
+    .bulk-item-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+
+    .bulk-item-actions button {
+      padding: 4px 12px;
+      border: none;
+      border-radius: 4px;
+      background: #3d6bd4;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .bulk-item-actions button:hover {
+      background: #2f57b5;
+    }
+
+    /* Empty-selection message in bulk output */
+    .bulk-empty-msg {
+      font-size: 12px;
+      color: #888;
+      font-style: italic;
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Gnomon — Tag Generator</h1>
+    <p>Generate correctly-formatted tags for Ad Ops. Tags measure Attentive Seconds, the Gnomon Score, and viewability in real-time. Fill in the left column; the right column updates live.</p>
+    <span class="version-badge">v0.4.1</span>
+  </header>
+
+  <div class="layout">
+
+    <!-- ── LEFT COLUMN: Form ──────────────────────────────────── -->
+    <div class="card">
+      <h2>Campaign Details</h2>
+
+      <!-- Advertiser Name -->
+      <div class="field">
+        <label for="advertiser">Advertiser Name <span class="required-star">*</span></label>
+        <input type="text" id="advertiser" placeholder="e.g. Advertiser A, Advertiser B">
+      </div>
+
+      <!-- Campaign Name -->
+      <div class="field">
+        <label for="campaign">Campaign Name <span class="required-star">*</span></label>
+        <input type="text" id="campaign" placeholder="e.g. Spring Sale, Broadband Retargeting">
+      </div>
+
+      <!-- Flight Month -->
+      <div class="field">
+        <label for="flightMonth">Flight Month (start) <span class="required-star">*</span></label>
+        <input type="month" id="flightMonth">
+      </div>
+
+      <hr class="field-divider">
+
+      <!-- Platform -->
+      <!--
+        WHY THIS ORDER AND GROUPING:
+        CM360 and DV360 Custom HTML are the two options Ad Ops should reach for first —
+        they execute real JS and give us full attention data. DV360 (Format B) is compact
+        but only works in Custom HTML creative types; it's easy to accidentally paste into
+        the wrong DV360 field (e.g. a click tracker or impression pixel slot), where it
+        silently does nothing. We now have a separate, correctly-wrapped Custom HTML format
+        for DV360 to remove that ambiguity.
+
+        The pixel/delivery-only options are grouped below with a clear warning that they
+        record delivery but zero attention data.
+
+        IAS WRAPPING NOTE: All JS tag options (CM360, DV360 Custom HTML, Exchange JS,
+        Beeswax JS) are affected by IAS wrapping. When IAS wraps a creative, it loads
+        the original tag inside its own iframe. The Gnomon snippet will still fire, but
+        campaign ID params may not be readable if the script tag is not discoverable
+        in that iframe context. If you are running IAS across a campaign, confirm with
+        Ad Ops that the GNOMON_CONFIG block is present (CM360 format) so
+        params are set on the window object rather than read from the script URL — that
+        method survives IAS wrapping reliably.
+      -->
+      <div class="field">
+        <label for="platform">Platform</label>
+        <select id="platform">
+          <optgroup label="── Full Attention Data (JS tag — recommended)">
+            <option value="cm360">CM360 / GAM — Custom HTML creative</option>
+            <option value="dv360-html">DV360 — Custom HTML creative</option>
+            <option value="exchange-js">Exchange — JS Tag (creative HTML)</option>
+            <option value="beeswax-js">Beeswax — JS Tag (creative HTML)</option>
+          </optgroup>
+          <optgroup label="── Delivery Tracking Only (pixel — no attention data)">
+            <option value="dv360-pixel">DV360 — Impression Pixel (delivery only)</option>
+            <option value="exchange">Exchange — Pixel (nurl, delivery only)</option>
+            <option value="beeswax">Beeswax — Pixel (nurl/burl, delivery only)</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <!-- Mode toggle: Single tag | Multiple sizes -->
+      <div class="field">
+        <label>Ad Size Mode</label>
+        <div class="mode-toggle">
+          <button type="button" id="modeSingleBtn" class="active">Single tag</button>
+          <button type="button" id="modeBulkBtn">Multiple sizes</button>
+        </div>
+      </div>
+
+      <!-- Single mode: plain text input (optional) -->
+      <div class="field" id="singleSizeField">
+        <label for="adSizeInput">Ad Size <span style="font-weight:400;color:#aaa;">(optional)</span></label>
+        <input type="text" id="adSizeInput" placeholder="e.g. 300x250">
+        <!-- Info panel — only visible when the field is empty -->
+        <div class="size-info-panel visible" id="sizeInfoPanel">
+          No size selected — ad_size will record as "unknown" in reporting.
+          Attention scoring and viewability work normally. You won't be able to
+          filter or benchmark by creative size in reporting.
+        </div>
+      </div>
+
+      <!-- Bulk mode: IAB size checklist -->
+      <div id="bulkSizePanel">
+        <div class="bulk-list-header">
+          <button type="button" id="selectAllBtn">Select all</button>
+          <button type="button" id="clearAllBtn">Clear all</button>
+        </div>
+        <!-- IAB standard size rows are injected here by JS -->
+        <div id="iabSizeList"></div>
+        <!-- Add custom size -->
+        <div class="bulk-add-row">
+          <input type="text" id="customBulkInput" placeholder="e.g. 640x480">
+          <button type="button" id="addCustomSizeBtn">+ Add</button>
+        </div>
+        <div class="bulk-add-error" id="bulkAddError">Enter a valid size like 300x250</div>
+      </div>
+
+      <!-- Placement ID -->
+      <div class="field">
+        <label for="placementId">Placement ID</label>
+        <input type="text" id="placementId" placeholder="">
+      </div>
+
+      <!-- Creative ID -->
+      <div class="field">
+        <label for="creativeId">Creative ID</label>
+        <input type="text" id="creativeId" placeholder="">
+      </div>
+
+      <hr class="field-divider">
+
+      <!-- Ad Format -->
+      <div class="field">
+        <label>Ad Format</label>
+        <div class="radio-group">
+          <label>
+            <input type="radio" name="adFormat" value="display" checked>
+            Display
+          </label>
+          <label>
+            <input type="radio" name="adFormat" value="video">
+            Video
+          </label>
+        </div>
+      </div>
+
+      <!-- Debug Mode -->
+      <div class="field">
+        <label>Debug Mode</label>
+        <div class="checkbox-row">
+          <input type="checkbox" id="debugMode">
+          <label for="debugMode">Add <code>dbg=1</code> — logs attention data to console</label>
+        </div>
+      </div>
+
+    </div><!-- /left card -->
+
+    <!-- ── RIGHT COLUMN: Output ───────────────────────────────── -->
+    <div class="card">
+      <h2>Generated Tag</h2>
+
+      <!-- Required fields error — shown when advertiser / campaign / month are empty -->
+      <div class="required-warning" id="requiredWarning">
+        <strong>Required fields missing:</strong> Fill in Advertiser Name, Campaign Name, and Flight Month before copying this tag.
+      </div>
+
+      <!--
+        IAS WRAPPING WARNING
+        WHY: When IAS (Integral Ad Science) wraps a creative for brand safety or
+        viewability measurement, it loads the original creative inside its own iframe.
+        This breaks the Gnomon snippet's URL-param config reading (readScriptUrlParams)
+        because the script tag may not be discoverable in the IAS iframe context —
+        causing campaign_id, placement_id, and creative_id to fall back to "unknown"
+        in the database, making Cathay-style reporting gaps.
+
+        CM360 format is IAS-safe because it sets window.GNOMON_CONFIG on
+        the window object BEFORE loading the snippet. That config object survives
+        iframe boundaries reliably. For any campaign running IAS tags, always use
+        CM360 format, even if the campaign is trafficking through DV360.
+      -->
+      <div class="ias-warning" id="iasWarning">
+        <strong>⚠ IAS wrapping note:</strong> If this campaign runs IAS brand safety or viewability tags,
+        use <strong>CM360 format</strong> instead — even if you're trafficking in DV360. CM360 format sets
+        config on the window object before the snippet loads, which survives IAS iframe wrapping.
+        The DV360 Custom HTML format reads config from the script URL, which IAS can interrupt,
+        causing campaign IDs to appear as "unknown" in reporting.
+      </div>
+
+      <!--
+        PIXEL-ONLY WARNING
+        WHY: Pixel formats (DV360 Impression Pixel, exchange nurl, Beeswax nurl/burl) fire
+        a 1x1 GIF request — no JavaScript runs on the page. This means we get a delivery
+        count (delivered_impression = 1) but zero viewability or attention data
+        (measured_impression = 0, attention_score = 0). These options exist for platforms
+        that cannot execute JS, but they should never be used when a JS option is available.
+        This was the root cause of near-zero attention data on several campaigns where
+        Ad Ops defaulted to the pixel option.
+      -->
+      <div class="pixel-only-warning" id="pixelOnlyWarning">
+        <strong>🚫 Delivery tracking only — no attention data.</strong> This pixel fires a 1×1 image request.
+        No JavaScript runs, so viewability and Gnomon Scores cannot be measured.
+        Use this only if the platform <em>cannot</em> run a JS tag. If a JS option exists, use that instead.
+      </div>
+
+      <!-- Warning banner — shown when pid or rid are empty -->
+      <div class="warning" id="warningBanner">
+        <strong>Heads up:</strong> Placement ID and/or Creative ID are empty. The tag will use the platform macro as a fallback, but real IDs produce cleaner reporting. Fill them in if you have them.
+      </div>
+
+      <!-- Campaign ID preview -->
+      <div class="output-block">
+        <label>Campaign ID (cid)</label>
+        <div class="output-row">
+          <input type="text" id="outputCampaignId" readonly>
+          <button type="button" id="copyCidBtn">Copy</button>
+        </div>
+      </div>
+
+      <!-- Single-mode tag output -->
+      <div class="output-block" id="singleOutputBlock">
+        <label>Complete Tag</label>
+        <div class="output-row">
+          <textarea id="outputTag" readonly spellcheck="false"></textarea>
+          <button type="button" id="copyTagBtn">Copy</button>
+        </div>
+        <!-- Note shown only for pixel platforms -->
+        <div class="pixel-note" id="pixelNote">
+          This is a bare URL — no JS executes. It records delivery only (no attention data). If possible, use CM360 or DV360 format instead.
+        </div>
+        <!-- Platform hint -->
+        <div class="platform-hint" id="platformHint"></div>
+      </div>
+
+      <!-- Bulk-mode output panel -->
+      <div id="bulkOutputPanel">
+        <!-- "Copy all" and stacked per-size output are built here by JS -->
+      </div>
+
+    </div><!-- /right card -->
+
+  </div><!-- /layout -->
+
+  <script>
+    // ─────────────────────────────────────────────────────────────
+    // DOM references — grab once, reuse everywhere
+    // ─────────────────────────────────────────────────────────────
+    const advertiserInput  = document.getElementById('advertiser');
+    const campaignInput    = document.getElementById('campaign');
+    const monthInput       = document.getElementById('flightMonth');
+    const platformSelect   = document.getElementById('platform');
+    const adSizeInput      = document.getElementById('adSizeInput');       // replaces old select
+    const singleSizeField  = document.getElementById('singleSizeField');
+    const sizeInfoPanel    = document.getElementById('sizeInfoPanel');
+    const bulkSizePanel    = document.getElementById('bulkSizePanel');
+    const iabSizeList      = document.getElementById('iabSizeList');
+    const placementIdInput = document.getElementById('placementId');
+    const creativeIdInput  = document.getElementById('creativeId');
+    const debugCheckbox    = document.getElementById('debugMode');
+
+    const outputCampaignId  = document.getElementById('outputCampaignId');
+    const outputTag         = document.getElementById('outputTag');
+    const warningBanner     = document.getElementById('warningBanner');
+    const pixelNote         = document.getElementById('pixelNote');
+    const platformHint      = document.getElementById('platformHint');
+    const copyCidBtn        = document.getElementById('copyCidBtn');
+    const copyTagBtn        = document.getElementById('copyTagBtn');
+    const requiredWarning   = document.getElementById('requiredWarning');
+    const singleOutputBlock = document.getElementById('singleOutputBlock');
+    const bulkOutputPanel   = document.getElementById('bulkOutputPanel');
+
+    const modeSingleBtn     = document.getElementById('modeSingleBtn');
+    const modeBulkBtn       = document.getElementById('modeBulkBtn');
+    const selectAllBtn      = document.getElementById('selectAllBtn');
+    const clearAllBtn       = document.getElementById('clearAllBtn');
+    const customBulkInput   = document.getElementById('customBulkInput');
+    const addCustomSizeBtn  = document.getElementById('addCustomSizeBtn');
+    const bulkAddError      = document.getElementById('bulkAddError');
+
+    // ─────────────────────────────────────────────────────────────
+    // Mode state — 'single' or 'bulk'
+    // ─────────────────────────────────────────────────────────────
+    let currentMode = 'single';
+
+    // ─────────────────────────────────────────────────────────────
+    // IAB standard sizes — pre-defined list shown in bulk mode
+    // Each entry: { value, label }
+    // ─────────────────────────────────────────────────────────────
+    const IAB_SIZES = [
+      { value: '300x250',  label: 'Medium Rectangle' },
+      { value: '728x90',   label: 'Leaderboard' },
+      { value: '160x600',  label: 'Wide Skyscraper' },
+      { value: '970x250',  label: 'Billboard' },
+      { value: '320x50',   label: 'Mobile Banner' },
+      { value: '300x600',  label: 'Half Page / Double MPU' },
+      { value: '320x100',  label: 'Large Mobile Banner' },
+      { value: '970x90',   label: 'Large Leaderboard' },
+      { value: '468x60',   label: 'Full Banner' },
+      { value: '120x600',  label: 'Skyscraper' },
+    ];
+
+    // Checked state for IAB sizes — keyed by size value.
+    // Initialised as all unchecked.
+    const iabChecked = {};
+    IAB_SIZES.forEach(s => { iabChecked[s.value] = false; });
+
+    // Custom sizes added by the user — array of { value, label: 'Custom' }
+    const customSizes = [];
+
+    // ─────────────────────────────────────────────────────────────
+    // buildIabList — render the IAB size checkboxes into the DOM.
+    // Called once on init; re-called when a custom size is added/removed.
+    // ─────────────────────────────────────────────────────────────
+    function buildIabList() {
+      iabSizeList.innerHTML = '';
+
+      // Render IAB standard sizes
+      IAB_SIZES.forEach(sizeObj => {
+        iabSizeList.appendChild(makeSizeRow(sizeObj.value, sizeObj.label, false));
+      });
+
+      // Render custom sizes below the IAB list
+      customSizes.forEach((sizeObj, index) => {
+        iabSizeList.appendChild(makeSizeRow(sizeObj.value, 'Custom', true, index));
+      });
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // makeSizeRow — create a single checkbox row element.
+    // isCustom=true adds a remove (✕) button.
+    // ─────────────────────────────────────────────────────────────
+    function makeSizeRow(sizeValue, sizeLabel, isCustom, customIndex) {
+      const row = document.createElement('div');
+      row.className = 'size-check-row';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.id   = `size-cb-${sizeValue}`;
+      // Restore checked state from our tracking objects
+      cb.checked = isCustom ? customSizes[customIndex].checked : iabChecked[sizeValue];
+      cb.addEventListener('change', () => {
+        // Keep tracking object in sync when the user clicks
+        if (isCustom) {
+          customSizes[customIndex].checked = cb.checked;
+        } else {
+          iabChecked[sizeValue] = cb.checked;
+        }
+        updateOutput();
+      });
+
+      const lbl = document.createElement('label');
+      lbl.htmlFor = cb.id;
+      lbl.className = 'size-label';
+      lbl.innerHTML = `<strong>${sizeValue}</strong><span>${sizeLabel}</span>`;
+
+      row.appendChild(cb);
+      row.appendChild(lbl);
+
+      if (isCustom) {
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'remove-custom-btn';
+        removeBtn.textContent = '✕';
+        removeBtn.title = 'Remove this size';
+        removeBtn.addEventListener('click', () => {
+          // Remove from tracking array and re-render the list
+          customSizes.splice(customIndex, 1);
+          buildIabList();
+          updateOutput();
+        });
+        row.appendChild(removeBtn);
+      }
+
+      return row;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // getCheckedSizes — returns array of { value, label } for all
+    // currently-checked sizes (IAB + custom combined).
+    // ─────────────────────────────────────────────────────────────
+    function getCheckedSizes() {
+      const result = [];
+      IAB_SIZES.forEach(s => {
+        if (iabChecked[s.value]) result.push({ value: s.value, label: s.label });
+      });
+      customSizes.forEach(s => {
+        if (s.checked) result.push({ value: s.value, label: 'Custom' });
+      });
+      return result;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // toSlug — convert free text to URL-safe, lowercase slug
+    // "Advertiser A Spring" → "advertiser-a-spring"
+    // ─────────────────────────────────────────────────────────────
+    function toSlug(text) {
+      return text
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')   // remove non-alphanumeric (keep spaces and hyphens)
+        .replace(/\s+/g, '-')            // spaces → hyphens
+        .replace(/-+/g, '-')             // collapse multiple hyphens
+        .replace(/^-|-$/g, '');          // trim leading/trailing hyphens
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // buildCampaignId — assemble the cid from its three parts
+    // e.g. "advertiser_a_spring_202604"
+    // ─────────────────────────────────────────────────────────────
+    function buildCampaignId(advertiser, campaign, month) {
+      const advertiserSlug = toSlug(advertiser) || 'unknown';
+      const campaignSlug   = toSlug(campaign)   || 'unknown';
+      // month arrives as "2026-04" from the <input type="month">; strip the hyphen
+      // WHY: regex with /g flag replaces all hyphens; string .replace only removes the first
+      const monthStr = month ? month.replace(/-/g, '') : 'unknown';
+      return `${advertiserSlug}_${campaignSlug}_${monthStr}`;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Macro hints — platform-specific placeholders for pid and rid
+    // These show in the placeholder attribute when the field is empty
+    // ─────────────────────────────────────────────────────────────
+    function getPlacementMacroHint(platform) {
+      const hints = {
+        // WHY CM360: %epid! is the CM360 macro for placement ID — expands inside
+        // Custom HTML creatives and script tags served through Campaign Manager.
+        'cm360':       '%epid!',
+
+        // WHY DV360 Custom HTML: %%TRAFFICKING_PLACEMENT_ID%% is the correct DV360
+        // macro syntax for Custom HTML creative types. DV360 expands %% macros in
+        // Custom HTML fields. ${IO_ID} style macros are NOT expanded in Custom HTML —
+        // they only work in click tracker and impression pixel URL fields.
+        // Using ${IO_ID} here was the cause of literal macro strings appearing in
+        // beacon data instead of real IDs.
+        'dv360-html':  '%%TRAFFICKING_PLACEMENT_ID%%',
+
+        // WHY DV360 pixel: Same %% macro syntax applies to impression pixel URL fields.
+        'dv360-pixel': '%%TRAFFICKING_PLACEMENT_ID%%',
+
+        'exchange':      '${PLACEMENT_ID}',
+        'exchange-js':   '${PLACEMENT_ID}',
+        'beeswax':     '${LINE_ITEM_ID}',
+        'beeswax-js':  '${LINE_ITEM_ID}',
+      };
+      return hints[platform] || '';
+    }
+
+    function getCreativeMacroHint(platform) {
+      const hints = {
+        // WHY: %ecid! is the CM360 macro for creative ID.
+        'cm360':       '%ecid!',
+
+        // WHY: %%CREATIVE_ID%% is the correct DV360 Custom HTML macro. Same reasoning
+        // as placement ID above — %% syntax is expanded in Custom HTML, ${} is not.
+        'dv360-html':  '%%CREATIVE_ID%%',
+        'dv360-pixel': '%%CREATIVE_ID%%',
+
+        'exchange':      '${CREATIVE_ID}',
+        'exchange-js':   '${CREATIVE_ID}',
+        'beeswax':     '${CREATIVE_ID}',
+        'beeswax-js':  '${CREATIVE_ID}',
+      };
+      return hints[platform] || '';
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // generateTag — produce the full copy-paste tag string
+    // Falls back to platform macros when pid/rid are not filled in
+    //
+    // FORMAT GUIDE FOR AD OPS:
+    //
+    // CM360 / GAM — Custom HTML creative (Format A)
+    //   Use when: trafficking any campaign through Campaign Manager 360.
+    //   How: paste BOTH tags (config block + script tag) into the creative HTML field.
+    //   IAS-safe: YES — config is set on window object before snippet loads.
+    //   Macros: %epid! and %ecid! expand automatically in CM360.
+    //
+    // DV360 — Custom HTML creative (Format B-HTML)
+    //   Use when: trafficking directly in DV360 (not via CM360) with a Custom HTML
+    //   creative type. This is a single script tag with all config in URL params.
+    //   IAS-safe: PARTIAL — if IAS wraps this creative, campaign IDs may read as
+    //   "unknown". For IAS campaigns, use CM360 format instead.
+    //   Macros: %%TRAFFICKING_PLACEMENT_ID%% and %%CREATIVE_ID%% — these are the
+    //   CORRECT DV360 macros for Custom HTML. Do NOT use ${IO_ID} style here —
+    //   DV360 only expands ${} macros in click tracker / pixel URL fields, not HTML.
+    //   How: paste the single script tag into DV360 → Creatives → Custom HTML body.
+    //
+    // DV360 — Impression Pixel (delivery only)
+    //   Use when: DV360 does not allow a JS tag AND you only need delivery confirmation.
+    //   Records: delivered_impression = 1. No viewability, no Gnomon Score.
+    //   How: paste the bare URL into DV360 → Trafficking → Impression Tracking URL.
+    //
+    // Exchange — JS Tag (creative HTML)
+    //   Use when: trafficking directly through the Exchange UI with a custom
+    //   HTML creative. Gives full attention data.
+    //   How: paste the script tag into the creative HTML body field.
+    //
+    // Exchange — Pixel (nurl, delivery only)
+    //   Use when: the Exchange bid response nurl field (notification URL).
+    //   Records delivery only — fires server-side, no JS, no attention data.
+    //
+    // Beeswax — JS Tag / Pixel
+    //   Same pattern as Exchange. JS tag → creative HTML body for attention data.
+    //   Pixel → nurl or burl field for delivery only.
+    // ─────────────────────────────────────────────────────────────
+    function generateTag(cid, platform, size, placementId, creativeId, adFormat, debug) {
+      const SNIPPET_URL = 'https://YOUR_SUBDOMAIN.workers.dev/snippet';
+      const PIXEL_URL   = 'https://YOUR_SUBDOMAIN.workers.dev/pixel';
+
+      // Fall back to platform macro if no real ID entered
+      const pid = placementId || getPlacementMacroHint(platform);
+      const rid = creativeId  || getCreativeMacroHint(platform);
+
+      const debugParam   = debug ? '&dbg=1' : '';
+      const fmtParam     = adFormat === 'video' ? `\n  adFormat: 'video',` : '';
+      const fmtUrlParam  = adFormat === 'video' ? '&fmt=video' : '';
+      const debugConfig  = debug ? `\n  debug:       true,` : '';
+
+      if (platform === 'cm360') {
+        // FORMAT A — CM360 / GAM Custom HTML creative
+        // WHY TWO TAGS: The config block sets window.GNOMON_CONFIG before the
+        // snippet loads. This is the IAS-safe method — window object properties survive
+        // iframe boundaries, so even if IAS wraps this creative, the snippet will correctly
+        // read campaign_id, placement_id, and creative_id without falling back to "unknown".
+        // Always use this format for campaigns running IAS brand safety or viewability tags.
+        return `<!-- Gnomon v0.4.1 -->
+<!-- PASTE BOTH BLOCKS into the CM360 creative HTML field -->
+<script>
+// WHY: Set config on window object BEFORE snippet loads.
+// This method is IAS-safe — survives iframe wrapping by third-party vendors (IAS, MOAT, DV).
+window.GNOMON_CONFIG = {
+  campaignId:  '${cid}',
+  placementId: '${pid}',
+  creativeId:  '${rid}',
+  adSize:      '${size}',${fmtParam}${debugConfig}
+};
+<\/script>
+<script src="${SNIPPET_URL}" async><\/script>`;
+      }
+
+      if (platform === 'dv360-html') {
+        // FORMAT B-HTML — DV360 Custom HTML creative
+        // WHY SINGLE TAG: DV360 Custom HTML creatives support a single self-contained
+        // script tag with all config in URL parameters. Simpler than CM360 Format A
+        // but less IAS-resilient — if IAS wraps this creative in an iframe, the snippet's
+        // readScriptUrlParams() reads the script URL. document.currentScript
+        // is used when it is available, otherwise a script whose src contains gnomon.
+        // Inside an IAS iframe this search may fail, causing IDs to fall back to "unknown".
+        //
+        // WHY %% MACROS: DV360 expands %%MACRO_NAME%% syntax inside Custom HTML creative
+        // bodies at serve time. The old ${IO_ID} style only works in click tracker and
+        // impression pixel URL fields — NOT in HTML bodies. Using ${IO_ID} caused literal
+        // macro strings to appear in beacon data instead of real placement/creative IDs.
+        //
+        // IF RUNNING IAS: Switch to CM360 format instead.
+        return `<!-- Gnomon v0.4.1 -->
+<!-- PASTE into DV360 → Creatives → Custom HTML body -->
+<!-- NOTE: If this campaign runs IAS tags, use CM360 format instead (IAS-safe) -->
+<script src="${SNIPPET_URL}?cid=${cid}&pid=${pid}&rid=${rid}&sz=${size}${fmtUrlParam}${debugParam}" async><\/script>`;
+      }
+
+      if (platform === 'dv360-pixel') {
+        // FORMAT C — DV360 Impression Pixel (bare URL)
+        // WHY: Some DV360 campaign setups only allow a pixel URL (impression tracking field)
+        // rather than custom HTML. This fires a 1x1 GIF — no JS, delivery tracking only.
+        // Zero viewability or attention data is collected.
+        // ONLY use this if DV360 is configured to reject JS tags entirely.
+        // Macros: %%TRAFFICKING_PLACEMENT_ID%% and %%CREATIVE_ID%% expand in DV360 URL fields.
+        return `${PIXEL_URL}?cid=${cid}&pid=${pid}&rid=${rid}&sz=${size}`;
+      }
+
+      if (platform === 'exchange') {
+        // Exchange nurl — pixel URL, no JS, delivery tracking only
+        // WHY: nurl fires server-side after a win notification — no browser JS context.
+        return `${PIXEL_URL}?cid=${cid}&pid=${pid}&rid=${rid}&sz=${size}`;
+      }
+
+      if (platform === 'exchange-js') {
+        // Exchange — JS tag for creative HTML, full attention measurement
+        // WHY: Same Format B single-tag style as DV360. Place inside the creative HTML body.
+        return `<script src="${SNIPPET_URL}?cid=${cid}&pid=${pid}&rid=${rid}&sz=${size}${fmtUrlParam}${debugParam}" async><\/script>`;
+      }
+
+      if (platform === 'beeswax') {
+        // Beeswax nurl/burl — pixel URL with ${SITE_DOMAIN} macro, delivery tracking only
+        // WHY: Beeswax uses ${SITE_DOMAIN} macro (not %% style) in nurl/burl URL fields.
+        return `${PIXEL_URL}?cid=${cid}&pid=${pid}&rid=${rid}&sz=${size}&domain=\${SITE_DOMAIN}`;
+      }
+
+      if (platform === 'beeswax-js') {
+        // Beeswax — JS tag for creative HTML, full attention measurement
+        // WHY: Format B single-tag style. Domain is detected automatically by the snippet
+        // so no ${SITE_DOMAIN} macro is needed here.
+        return `<script src="${SNIPPET_URL}?cid=${cid}&pid=${pid}&rid=${rid}&sz=${size}${fmtUrlParam}${debugParam}" async><\/script>`;
+      }
+
+      return '';
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // copyToClipboard — writes text and briefly shows "Copied!"
+    // ─────────────────────────────────────────────────────────────
+    function copyToClipboard(text, buttonEl) {
+      const original = buttonEl.textContent;
+
+      // WHY: navigator.clipboard requires a secure context (HTTPS or localhost).
+      // When the file is opened from file://, the modern API fails silently in Chrome
+      // and throws in Firefox. We fall back to the legacy execCommand approach which
+      // works in all browsers regardless of protocol.
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          buttonEl.textContent = 'Copied!';
+          setTimeout(() => { buttonEl.textContent = original; }, 1500);
+        }).catch(() => {
+          fallbackCopy(text, buttonEl, original);
+        });
+      } else {
+        fallbackCopy(text, buttonEl, original);
+      }
+    }
+
+    function fallbackCopy(text, buttonEl, original) {
+      // Create a temporary textarea, select its content, and use execCommand.
+      // This works on file:// URLs and older browsers where clipboard API is blocked.
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';   // prevent page scroll
+        ta.style.opacity  = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        buttonEl.textContent = 'Copied!';
+        setTimeout(() => { buttonEl.textContent = original; }, 1500);
+      } catch (err) {
+        buttonEl.textContent = 'Select & Ctrl+C';
+        setTimeout(() => { buttonEl.textContent = original; }, 2500);
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // getPlatformHintText — short guidance line below the tag output
+    // ─────────────────────────────────────────────────────────────
+    function getPlatformHintText(platform) {
+      const hints = {
+        'cm360':
+          '✅ CM360 / GAM — Format A. Paste BOTH blocks (config + script) into the creative HTML field. IAS-safe.',
+        'dv360-html':
+          '⚠ DV360 — Format B-HTML. Paste the script tag into DV360 → Creatives → Custom HTML body. ' +
+          'Uses %%MACRO%% syntax (correct for HTML fields). If running IAS, switch to CM360 format.',
+        'dv360-pixel':
+          '🚫 DV360 Impression Pixel — delivery only. Paste the bare URL into DV360 → Trafficking → ' +
+          'Impression Tracking URL. No attention data collected.',
+        'exchange':
+          '🚫 Exchange — pixel (nurl). Paste into the nurl / impression tracker field. Delivery only.',
+        'exchange-js':
+          '✅ Exchange — JS tag. Paste into the creative HTML body field. Full attention data.',
+        'beeswax':
+          '🚫 Beeswax — pixel (nurl/burl). Paste into the nurl or burl field. Delivery only.',
+        'beeswax-js':
+          '✅ Beeswax — JS tag. Paste into the creative HTML body field. Full attention data.',
+      };
+      return hints[platform] || '';
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // updateOutput — reads the form state, rebuilds cid and all tags,
+    // then updates the output panel for whichever mode is active.
+    // Attached to every input/change event.
+    // ─────────────────────────────────────────────────────────────
+    function updateOutput() {
+      const advertiser  = advertiserInput.value;
+      const campaign    = campaignInput.value;
+      const month       = monthInput.value;
+      const platform    = platformSelect.value;
+      const adFormat    = document.querySelector('input[name="adFormat"]:checked').value;
+      const debug       = debugCheckbox.checked;
+
+      // ── Required field validation ─────────────────────────────
+      // WHY: Tags with missing advertiser/campaign produce 'unknown_unknown' campaign IDs
+      // which make data useless in reporting. Block output until the three key fields are filled.
+      const requiredMissing = !advertiser.trim() || !campaign.trim() || !month;
+
+      // Highlight empty required fields with a subtle error border
+      advertiserInput.classList.toggle('input-error', !advertiser.trim());
+      campaignInput.classList.toggle('input-error', !campaign.trim());
+      monthInput.classList.toggle('input-error', !month);
+
+      if (requiredMissing) {
+        requiredWarning.classList.add('visible');
+        warningBanner.classList.remove('visible');
+        outputCampaignId.value = '';
+        outputTag.value = '';
+        bulkOutputPanel.innerHTML = '';
+        return;   // stop here — nothing else should render until required fields are filled
+      }
+      requiredWarning.classList.remove('visible');
+
+      // Update placeholder hints for pid/rid based on the chosen platform
+      placementIdInput.placeholder = getPlacementMacroHint(platform) || 'e.g. 12345678';
+      creativeIdInput.placeholder  = getCreativeMacroHint(platform)  || 'e.g. 98765432';
+
+      // Build the campaign ID
+      const cid = buildCampaignId(advertiser, campaign, month);
+      outputCampaignId.value = cid;
+
+      // Warning banner — shown when either pid or rid is empty
+      const missingIds = !placementIdInput.value.trim() || !creativeIdInput.value.trim();
+      if (missingIds) {
+        warningBanner.classList.add('visible');
+      } else {
+        warningBanner.classList.remove('visible');
+      }
+
+      // Pixel note — only relevant for pixel platforms (applies to both modes)
+      // WHY: The old 'dv360' value is now 'dv360-html' (JS tag). The pixel-only
+      // platforms are dv360-pixel, exchange (nurl), and beeswax (nurl/burl).
+      const isPixel = platform === 'dv360-pixel' || platform === 'exchange' || platform === 'beeswax';
+      if (isPixel) {
+        pixelNote.classList.add('visible');
+      } else {
+        pixelNote.classList.remove('visible');
+      }
+
+      // Pixel-only warning banner — shown for all delivery-only platforms
+      // WHY: Clearly communicates to Ad Ops that no attention data will be collected,
+      // preventing the Cathay-style issue where pixel options were chosen by default.
+      const pixelOnlyWarning = document.getElementById('pixelOnlyWarning');
+      if (isPixel) {
+        pixelOnlyWarning.classList.add('visible');
+      } else {
+        pixelOnlyWarning.classList.remove('visible');
+      }
+
+      // IAS warning — shown for all JS tag platforms except CM360
+      // WHY: CM360 is IAS-safe (window object config). DV360 Custom HTML and others
+      // read config from the script URL, which IAS iframe wrapping can break.
+      // We show the warning on these platforms so Ad Ops knows to switch to CM360
+      // if IAS is running on the campaign.
+      const iasWarning = document.getElementById('iasWarning');
+      const isJsNonCm360 = platform === 'dv360-html' || platform === 'exchange-js' || platform === 'beeswax-js';
+      if (isJsNonCm360) {
+        iasWarning.classList.add('visible');
+      } else {
+        iasWarning.classList.remove('visible');
+      }
+
+      if (currentMode === 'single') {
+        // ── Single mode ──────────────────────────────────────────
+        // Resolve size — empty field means 'unknown'
+        const singleSize = adSizeInput.value.trim() || 'unknown';
+
+        // Show info panel when field is empty
+        if (!adSizeInput.value.trim()) {
+          sizeInfoPanel.classList.add('visible');
+        } else {
+          sizeInfoPanel.classList.remove('visible');
+        }
+
+        const tag = generateTag(
+          cid,
+          platform,
+          singleSize,
+          placementIdInput.value.trim(),
+          creativeIdInput.value.trim(),
+          adFormat,
+          debug
+        );
+
+        outputTag.value = tag;
+        platformHint.textContent = getPlatformHintText(platform);
+
+      } else {
+        // ── Bulk mode ─────────────────────────────────────────────
+        const checkedSizes = getCheckedSizes();
+        bulkOutputPanel.innerHTML = '';   // clear previous output
+
+        if (checkedSizes.length === 0) {
+          // Nothing checked — show placeholder message
+          const msg = document.createElement('p');
+          msg.className = 'bulk-empty-msg';
+          msg.textContent = 'Select at least one size to generate tags.';
+          bulkOutputPanel.appendChild(msg);
+          return;
+        }
+
+        // WHY: Compute tags once so textareas and Copy all are guaranteed identical.
+        // adFormat and debug are already declared above from the outer function scope — reuse them.
+        const pid = placementIdInput.value.trim();
+        const rid = creativeIdInput.value.trim();
+
+        const tagsBySize = checkedSizes.map(sizeObj => ({
+          ...sizeObj,
+          tag: generateTag(cid, platform, sizeObj.value, pid, rid, adFormat, debug)
+        }));
+
+        // "Copy all" button — concatenates all tags with size comments
+        const copyAllRow = document.createElement('div');
+        copyAllRow.className = 'bulk-copy-all-row';
+        const copyAllBtn = document.createElement('button');
+        copyAllBtn.type = 'button';
+        copyAllBtn.textContent = 'Copy all';
+        copyAllBtn.addEventListener('click', () => {
+          // WHY: JS comment syntax is wrong for pixel URLs — use plain # prefix for pixel/URL platforms.
+          // All script-tag platforms use // comments; pixel-only platforms use # comments.
+          const isScriptPlatform = platform === 'cm360' || platform === 'dv360-html' || platform === 'exchange-js' || platform === 'beeswax-js';
+          // Build a single string: comment + tag per size, blank line between
+          const allText = tagsBySize.map(item => {
+            const sizeDisplay = `${item.value} — ${item.label}`;
+            const commentLine = isScriptPlatform
+              ? `// ${sizeDisplay}`
+              : `# ${sizeDisplay}`;
+            return `${commentLine}\n${item.tag}`;
+          }).join('\n\n');
+          copyToClipboard(allText, copyAllBtn);
+        });
+        copyAllRow.appendChild(copyAllBtn);
+        bulkOutputPanel.appendChild(copyAllRow);
+
+        // One output block per checked size
+        tagsBySize.forEach(item => {
+          const sizeTag = item.tag;
+
+          const domItem = document.createElement('div');
+          domItem.className = 'bulk-output-item';
+
+          const itemLabel = document.createElement('div');
+          itemLabel.className = 'bulk-item-label';
+          itemLabel.textContent = `${item.value} — ${item.label}`;
+
+          // Textarea height scales with content — CM360 format A is taller
+          const lineCount = sizeTag.split('\n').length;
+          const taHeight  = Math.max(60, lineCount * 19 + 16);
+
+          const ta = document.createElement('textarea');
+          ta.readOnly   = true;
+          ta.spellcheck = false;
+          ta.value      = sizeTag;
+          ta.style.height = taHeight + 'px';
+
+          const actionsRow = document.createElement('div');
+          actionsRow.className = 'bulk-item-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.textContent = 'Copy';
+          copyBtn.addEventListener('click', () => {
+            copyToClipboard(sizeTag, copyBtn);
+          });
+          actionsRow.appendChild(copyBtn);
+
+          domItem.appendChild(itemLabel);
+          domItem.appendChild(ta);
+          domItem.appendChild(actionsRow);
+          bulkOutputPanel.appendChild(domItem);
+        });
+      }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // applyMode — switch between single and bulk, show/hide the
+    // relevant UI sections, then re-render the output.
+    // ─────────────────────────────────────────────────────────────
+    function applyMode(mode) {
+      currentMode = mode;
+
+      if (mode === 'single') {
+        modeSingleBtn.classList.add('active');
+        modeBulkBtn.classList.remove('active');
+
+        // Show single-mode UI
+        singleSizeField.classList.remove('hidden');
+        singleOutputBlock.style.display = '';
+        platformHint.style.display      = '';
+
+        // Hide bulk-mode UI
+        bulkSizePanel.classList.remove('visible');
+        bulkOutputPanel.classList.remove('visible');
+
+      } else {
+        modeBulkBtn.classList.add('active');
+        modeSingleBtn.classList.remove('active');
+
+        // Hide single-mode UI
+        singleSizeField.classList.add('hidden');
+        singleOutputBlock.style.display = 'none';
+        platformHint.style.display      = 'none';
+
+        // Show bulk-mode UI
+        bulkSizePanel.classList.add('visible');
+        bulkOutputPanel.classList.add('visible');
+      }
+
+      updateOutput();
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Mode toggle button listeners
+    // ─────────────────────────────────────────────────────────────
+    modeSingleBtn.addEventListener('click', () => applyMode('single'));
+    modeBulkBtn.addEventListener('click',   () => applyMode('bulk'));
+
+    // ─────────────────────────────────────────────────────────────
+    // Bulk checklist: Select all / Clear all
+    // ─────────────────────────────────────────────────────────────
+    selectAllBtn.addEventListener('click', () => {
+      IAB_SIZES.forEach(s => { iabChecked[s.value] = true; });
+      customSizes.forEach(s => { s.checked = true; });
+      buildIabList();
+      updateOutput();
+    });
+
+    clearAllBtn.addEventListener('click', () => {
+      IAB_SIZES.forEach(s => { iabChecked[s.value] = false; });
+      customSizes.forEach(s => { s.checked = false; });
+      buildIabList();
+      updateOutput();
+    });
+
+    // ─────────────────────────────────────────────────────────────
+    // Add custom size — validates format, appends to customSizes,
+    // rebuilds the list, and clears the input.
+    // ─────────────────────────────────────────────────────────────
+    function addCustomSize() {
+      const raw = customBulkInput.value.trim();
+      const valid = /^\d+x\d+$/.test(raw);
+
+      if (!valid) {
+        bulkAddError.classList.add('visible');
+        return;
+      }
+
+      // WHY: Prevent duplicate rows — duplicate IDs break label linkage and produce duplicate tags in Copy all
+      const alreadyExists =
+        IAB_SIZES.some(s => s.value === raw) ||
+        customSizes.some(s => s.value === raw);
+      if (alreadyExists) {
+        bulkAddError.textContent = `${raw} is already in the list`;
+        bulkAddError.classList.add('visible');
+        return;
+      }
+
+      // WHY: Reset text in case a previous duplicate error overwrote the default message
+      bulkAddError.textContent = 'Enter a valid size like 300x250';
+      bulkAddError.classList.remove('visible');
+
+      // Add as checked by default — the user just asked for it
+      customSizes.push({ value: raw, label: 'Custom', checked: true });
+      customBulkInput.value = '';
+      buildIabList();
+      updateOutput();
+    }
+
+    addCustomSizeBtn.addEventListener('click', addCustomSize);
+
+    // Allow pressing Enter in the custom size input to add the size
+    customBulkInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCustomSize();
+      }
+    });
+
+    // Hide error as soon as the user starts typing again
+    customBulkInput.addEventListener('input', () => {
+      // WHY: Reset text in case a previous duplicate error overwrote the default message
+      bulkAddError.textContent = 'Enter a valid size like 300x250';
+      bulkAddError.classList.remove('visible');
+    });
+
+    // ─────────────────────────────────────────────────────────────
+    // Standard form event listeners — all route through updateOutput
+    // ─────────────────────────────────────────────────────────────
+    const allInputs = [
+      advertiserInput,
+      campaignInput,
+      monthInput,
+      platformSelect,
+      adSizeInput,
+      placementIdInput,
+      creativeIdInput,
+      debugCheckbox,
+    ];
+
+    allInputs.forEach(el => {
+      el.addEventListener('input', updateOutput);
+      el.addEventListener('change', updateOutput);
+    });
+
+    // Radio buttons need separate listeners (they share a name, not an id)
+    document.querySelectorAll('input[name="adFormat"]').forEach(radio => {
+      radio.addEventListener('change', updateOutput);
+    });
+
+    // Copy buttons (single mode)
+    copyCidBtn.addEventListener('click', () => {
+      copyToClipboard(outputCampaignId.value, copyCidBtn);
+    });
+
+    copyTagBtn.addEventListener('click', () => {
+      copyToClipboard(outputTag.value, copyTagBtn);
+    });
+
+    // ─────────────────────────────────────────────────────────────
+    // Initialise on load
+    // ─────────────────────────────────────────────────────────────
+    (function init() {
+      // Set the month input to the current month (YYYY-MM)
+      const now = new Date();
+      monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      // Build the IAB checklist (renders checkboxes into the DOM)
+      buildIabList();
+
+      // Start in single mode and populate the output panel
+      applyMode('single');
+    })();
+  </script>
+
+</body>
+</html>

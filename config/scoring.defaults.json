@@ -1,0 +1,32 @@
+{
+  "weights": {
+    "time": 0.4,
+    "visibility": 0.25,
+    "active": 0.2,
+    "session": 0.1,
+    "premium": 0.05
+  },
+  "bands": {
+    "premium": 80,
+    "high": 60,
+    "moderate": 30,
+    "low": 10
+  },
+  "floors": {
+    "notMrc": 0,
+    "mrcNotPremiumCap": 40
+  },
+  "timeCurveSeconds": 5,
+  "visibilityScore": {
+    "lowCutoff": 50,
+    "midCutoff": 75,
+    "atLow": 30,
+    "atMid": 60,
+    "atHigh": 100
+  },
+  "sessionScores": {
+    "one": 100,
+    "two": 70,
+    "many": 40
+  }
+}

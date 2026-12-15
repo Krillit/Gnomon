@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Cloudflare Worker
+worker/.dev.vars
+worker/.wrangler/
+
+# Google credentials (NEVER commit these)
+*.json
+!package.json
+!wrangler.json
+!config/scoring.defaults.json
+credentials/
+service-account*.json
+
+# Config with real values (example file is tracked)
+config/config.js
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Build artifacts (dist is tracked for deployment convenience)
+# dist/
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# Local secrets. Copy .env.example and fill it in. Never commit .env.
+.env
+.env.*
+!.env.example

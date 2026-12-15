@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gnomon snippet test</title>
+  <meta name="description" content="Local test page for the Gnomon attention snippet.">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      background: #f5f5f5;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 2rem;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .header h1 {
+      margin-bottom: 0.5rem;
+    }
+
+    .header p {
+      opacity: 0.9;
+      font-size: 1.1rem;
+    }
+
+    .instructions {
+      max-width: 800px;
+      margin: 2rem auto;
+      padding: 1.5rem;
+      background: #fff3cd;
+      border-left: 4px solid #ffc107;
+      border-radius: 4px;
+    }
+
+    .instructions h2 {
+      color: #856404;
+      margin-bottom: 1rem;
+    }
+
+    .instructions ol {
+      margin-left: 1.5rem;
+      color: #856404;
+    }
+
+    .instructions li {
+      margin-bottom: 0.5rem;
+    }
+
+    .content {
+      max-width: 800px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    .content-block {
+      background: white;
+      padding: 2rem;
+      margin-bottom: 2rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .content-block h3 {
+      color: #667eea;
+      margin-bottom: 1rem;
+    }
+
+    .content-block p {
+      margin-bottom: 1rem;
+      line-height: 1.8;
+    }
+
+    /* The Ad Container */
+    #ad-container {
+      max-width: 728px;
+      height: 250px;
+      margin: 3rem auto;
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #ad-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="rgba(255,255,255,0.1)"/></svg>');
+      background-size: 50px 50px;
+      opacity: 0.3;
+    }
+
+    .ad-content {
+      text-align: center;
+      color: white;
+      z-index: 1;
+    }
+
+    .ad-content h2 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .ad-content p {
+      font-size: 1.2rem;
+      opacity: 0.95;
+    }
+
+    /* Live Debug Panel */
+    .debug-panel {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 320px;
+      background: rgba(0, 0, 0, 0.95);
+      color: #00ff00;
+      padding: 1rem;
+      border-radius: 8px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+      max-height: 500px;
+      overflow-y: auto;
+      z-index: 9999;
+    }
+
+    .debug-panel h3 {
+      color: #00ff00;
+      margin-bottom: 0.5rem;
+      font-size: 1rem;
+      border-bottom: 1px solid #00ff00;
+      padding-bottom: 0.5rem;
+    }
+
+    .debug-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.3rem 0;
+      border-bottom: 1px solid rgba(0, 255, 0, 0.2);
+    }
+
+    .debug-label {
+      color: #888;
+    }
+
+    .debug-value {
+      color: #00ff00;
+      font-weight: bold;
+    }
+
+    .debug-value.true {
+      color: #00ff00;
+    }
+
+    .debug-value.false {
+      color: #ff4444;
+    }
+
+    .debug-value.high {
+      color: #00ff00;
+    }
+
+    .debug-value.moderate {
+      color: #ffaa00;
+    }
+
+    .debug-value.low {
+      color: #ff4444;
+    }
+
+    .beacon-status {
+      margin-top: 1rem;
+      padding: 0.5rem;
+      background: rgba(0, 255, 0, 0.1);
+      border-radius: 4px;
+      text-align: center;
+    }
+
+    .beacon-log {
+      margin-top: 1rem;
+      padding: 0.5rem;
+      background: rgba(0, 0, 0, 0.5);
+      border-radius: 4px;
+      max-height: 150px;
+      overflow-y: auto;
+      font-size: 0.75rem;
+    }
+
+    .beacon-log-entry {
+      margin-bottom: 0.3rem;
+      color: #888;
+    }
+
+    .beacon-log-entry span {
+      color: #00ff00;
+    }
+
+    /* More content to enable scrolling */
+    .spacer {
+      height: 600px;
+      background: white;
+      margin: 2rem auto;
+      max-width: 800px;
+      padding: 2rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    @media (max-width: 768px) {
+      #ad-container {
+        width: 300px;
+        height: 250px;
+      }
+
+      .debug-panel {
+        width: 90%;
+        right: 5%;
+        left: 5%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>🎯 Gnomon measurement test</h1>
+    <p>Live testing environment for the attention snippet</p>
+  </div>
+
+  <div class="instructions">
+    <h2>📋 Testing Instructions</h2>
+    <ol>
+      <li><strong>Scroll down</strong> to bring the ad into view (it's below this box)</li>
+      <li><strong>Watch the debug panel</strong> (bottom-right) update in real-time</li>
+      <li><strong>Try these actions:</strong>
+        <ul style="margin-top: 0.5rem;">
+          <li>Switch to another browser tab and back (tab active state)</li>
+          <li>Click outside the browser window into another app (window focus)</li>
+          <li>Scroll the ad in and out of view multiple times (visibility sessions)</li>
+          <li>Let the ad stay in view for 5+ seconds (time-in-view accumulation)</li>
+        </ul>
+      </li>
+      <li><strong>Open the browser console</strong> (F12 or Cmd+Opt+I) to see detailed logs</li>
+      <li><strong>Navigate away</strong> from the page to trigger the final beacon</li>
+      <li>Check the console to see the <strong>full JSON payload</strong> that would be sent</li>
+    </ol>
+  </div>
+
+  <div class="content">
+    <div class="content-block">
+      <h3>What This Tests</h3>
+      <p>
+        This page simulates a publisher website with an ad placement. The attention snippet
+        is loaded and configured to track the colorful ad container below.
+      </p>
+      <p>
+        The <strong>debug panel</strong> shows real-time tracking data:
+        visibility percentage, tab state, window focus, time-in-view, and the calculated
+        Gnomon Score.
+      </p>
+      <p>
+        <strong>Note:</strong> For local testing, beacons are logged to the console instead
+        of being sent to a server. Once the Cloudflare Worker is deployed, you'll update
+        the <code>beaconEndpoint</code> config to point to the real endpoint.
+      </p>
+    </div>
+  </div>
+
+  <!-- Spacer to push ad below the fold -->
+  <div style="height: 400px;"></div>
+
+  <!-- THE AD CONTAINER (this is what we're tracking) -->
+  <div id="ad-container">
+    <div class="ad-content">
+      <h2>🚀 Your Ad Here</h2>
+      <p>This is a simulated ad creative</p>
+    </div>
+  </div>
+
+  <!-- More content below the ad -->
+  <div class="content">
+    <div class="content-block">
+      <h3>Browser API Support</h3>
+      <p>
+        This snippet uses three standard browser APIs: IntersectionObserver (viewport visibility),
+        Page Visibility API (tab active state), and window focus/blur events.
+      </p>
+      <p>
+        All modern browsers support these APIs. If you're testing on an older browser,
+        the snippet will gracefully degrade and flag <code>browser_support: false</code>
+        in the payload.
+      </p>
+    </div>
+  </div>
+
+  <div class="spacer">
+    <h3>Additional Content Below</h3>
+    <p>This content gives you room to scroll the ad in and out of view.</p>
+    <p>Try scrolling past the ad, then scrolling back up to it. This will increment
+    the <code>visibility_sessions</code> counter.</p>
+    <p style="margin-top: 2rem; color: #888;">
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+      incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+      exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+    </p>
+  </div>
+
+  <!-- Live Debug Panel -->
+  <div class="debug-panel" id="debug-panel">
+    <h3>📊 LIVE DEBUG PANEL</h3>
+    <div class="debug-row">
+      <span class="debug-label">Visibility:</span>
+      <span class="debug-value" id="debug-visibility">0%</span>
+    </div>
+    <div class="debug-row">
+      <span class="debug-label">Max Visibility:</span>
+      <span class="debug-value" id="debug-max-visibility">0%</span>
+    </div>
+    <div class="debug-row">
+      <span class="debug-label">Sessions:</span>
+      <span class="debug-value" id="debug-sessions">0</span>
+    </div>
+    <div class="debug-row">
+      <span class="debug-label">Tab Active:</span>
+      <span class="debug-value" id="debug-tab">—</span>
+    </div>
+    <div class="debug-row">
+      <span class="debug-label">Window Focused:</span>
+      <span class="debug-value" id="debug-window">—</span>
+    </div>
+    <div class="debug-row">
+      <span class="debug-label">Time-in-View:</span>
+      <span class="debug-value" id="debug-time">0.0s</span>
+    </div>
+    <div class="debug-row">
+      <span class="debug-label">Peak Continuous:</span>
+      <span class="debug-value" id="debug-peak">0.0s</span>
+    </div>
+    <div class="debug-row">
+      <span class="debug-label">MRC Viewable:</span>
+      <span class="debug-value" id="debug-mrc">—</span>
+    </div>
+    <div class="debug-row">
+      <span class="debug-label">Gnomon Premium:</span>
+      <span class="debug-value" id="debug-premium">—</span>
+    </div>
+    <div class="debug-row">
+      <span class="debug-label">GroupM:</span>
+      <span class="debug-value" id="debug-groupm">—</span>
+    </div>
+    <div class="debug-row" style="border-top: 2px solid #00ff00; padding-top: 0.5rem; margin-top: 0.5rem;">
+      <span class="debug-label">Gnomon Score:</span>
+      <span class="debug-value" id="debug-score" style="font-size: 1.2rem;">0</span>
+    </div>
+    <div class="debug-row">
+      <span class="debug-label">Attention Band:</span>
+      <span class="debug-value" id="debug-band">—</span>
+    </div>
+    <div class="beacon-status" id="beacon-status">
+      Waiting for activity...
+    </div>
+    <div class="beacon-log" id="beacon-log">
+      <div class="beacon-log-entry">Console logs will appear here...</div>
+    </div>
+  </div>
+
+  <!-- Configuration for the attention snippet -->
+  <script>
+    // Set up the configuration BEFORE loading the snippet
+    window.GNOMON_CONFIG = {
+      beaconEndpoint: 'https://YOUR_SUBDOMAIN.workers.dev/beacon',
+      campaignId: 'camp_test_local',
+      placementId: 'plc_test_page',
+      creativeId: 'crv_test_ad',
+      adContainerSelector: '#ad-container',
+      adFormat: 'display',
+      visibilityThreshold: 0.75,
+      minDurationDisplay: 2,
+      minDurationVideo: 3,
+      heartbeatInterval: 30000,
+      debug: true, // Enable console logging
+    };
+
+    // Override the original console.log to also show in our debug panel
+    (function() {
+      const originalLog = console.log;
+      console.log = function(...args) {
+        originalLog.apply(console, args);
+
+        // If it's a Gnomon log, show in the panel
+        if (args[0] === '[Gnomon]') {
+          const logDiv = document.getElementById('beacon-log');
+          if (logDiv) {
+            const entry = document.createElement('div');
+            entry.className = 'beacon-log-entry';
+            entry.innerHTML = `<span>${new Date().toLocaleTimeString()}</span> ${args.slice(1).join(' ')}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+
+            // Keep only last 10 entries
+            while (logDiv.children.length > 10) {
+              logDiv.removeChild(logDiv.firstChild);
+            }
+          }
+        }
+      };
+    })();
+
+    // Update the debug panel every 250ms
+    setInterval(() => {
+      // Try to access the snippet's internal state (it's in a closure, so we can't directly)
+      // Instead, we'll update based on observable page state
+
+      // We'll need to hook into the snippet's state - for now, show placeholder
+      const statusDiv = document.getElementById('beacon-status');
+      if (statusDiv) {
+        statusDiv.textContent = '✅ Snippet loaded - Check console for logs';
+      }
+    }, 250);
+  </script>
+
+  <!-- Load the attention snippet -->
+  <script src="../src/gnomon.js"></script>
+
+  <!-- Mock beacon endpoint for local testing -->
+  <script>
+    // Intercept sendBeacon calls for local testing
+    if (navigator.sendBeacon && window.GNOMON_CONFIG.beaconEndpoint === 'MOCK') {
+      const originalSendBeacon = navigator.sendBeacon.bind(navigator);
+
+      navigator.sendBeacon = function(url, data) {
+        console.log('🚀 BEACON SENT (MOCKED):');
+        console.log('URL:', url);
+
+        // Parse the blob data
+        if (data instanceof Blob) {
+          data.text().then(text => {
+            const payload = JSON.parse(text);
+            console.log('📦 PAYLOAD:');
+            console.table(payload);
+            console.log('Full JSON:', JSON.stringify(payload, null, 2));
+
+            // Update beacon status
+            const statusDiv = document.getElementById('beacon-status');
+            if (statusDiv) {
+              statusDiv.innerHTML = `
+                ✅ Beacon ${payload.beacon_type} sent!<br>
+                Gnomon Score: ${payload.attention_score} (${payload.attention_band})<br>
+                Time-in-view: ${payload.total_time_in_view_sec}s
+              `;
+            }
+          });
+        }
+
+        // Don't actually send (return true = success)
+        return true;
+      };
+    }
+
+    // Intercept fetch for fallback beacon
+    const originalFetch = window.fetch;
+    window.fetch = function(url, options) {
+      if (url === 'MOCK' && options && options.body) {
+        console.log('🚀 BEACON SENT VIA FETCH (MOCKED):');
+        const payload = JSON.parse(options.body);
+        console.log('📦 PAYLOAD:');
+        console.table(payload);
+        console.log('Full JSON:', JSON.stringify(payload, null, 2));
+
+        // Return a resolved promise
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      return originalFetch.apply(this, arguments);
+    };
+
+    // Enhance the debug panel with actual state tracking
+    // We'll create a global object that the snippet can update
+    window.GNOMON_DEBUG_STATE = {
+      visibility: 0,
+      maxVisibility: 0,
+      sessions: 0,
+      tabActive: true,
+      windowFocused: true,
+      timeInView: 0,
+      peakContinuous: 0,
+      viewableMRC: false,
+      viewablePremium: false,
+      viewableGroupM: false,
+      score: 0,
+      band: 'negligible'
+    };
+
+    // Update debug panel from global state
+    setInterval(() => {
+      const state = window.GNOMON_DEBUG_STATE;
+
+      document.getElementById('debug-visibility').textContent = state.visibility + '%';
+      document.getElementById('debug-max-visibility').textContent = state.maxVisibility + '%';
+      document.getElementById('debug-sessions').textContent = state.sessions;
+
+      const tabEl = document.getElementById('debug-tab');
+      tabEl.textContent = state.tabActive ? '✓ Active' : '✗ Hidden';
+      tabEl.className = 'debug-value ' + state.tabActive;
+
+      const winEl = document.getElementById('debug-window');
+      winEl.textContent = state.windowFocused ? '✓ Focused' : '✗ Blurred';
+      winEl.className = 'debug-value ' + state.windowFocused;
+
+      document.getElementById('debug-time').textContent = state.timeInView.toFixed(1) + 's';
+      document.getElementById('debug-peak').textContent = state.peakContinuous.toFixed(1) + 's';
+
+      const mrcEl = document.getElementById('debug-mrc');
+      mrcEl.textContent = state.viewableMRC ? '✓ Yes' : '✗ No';
+      mrcEl.className = 'debug-value ' + state.viewableMRC;
+
+      const premEl = document.getElementById('debug-premium');
+      premEl.textContent = state.viewablePremium ? '✓ Yes' : '✗ No';
+      premEl.className = 'debug-value ' + state.viewablePremium;
+
+      const groupEl = document.getElementById('debug-groupm');
+      groupEl.textContent = state.viewableGroupM ? '✓ Yes' : '✗ No';
+      groupEl.className = 'debug-value ' + state.viewableGroupM;
+
+      document.getElementById('debug-score').textContent = state.score;
+
+      const bandEl = document.getElementById('debug-band');
+      bandEl.textContent = state.band.toUpperCase();
+      bandEl.className = 'debug-value ' + (state.score >= 60 ? 'high' : state.score >= 30 ? 'moderate' : 'low');
+    }, 250);
+  </script>
+
+</body>
+</html>
