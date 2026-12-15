@@ -35,12 +35,12 @@ Real User Browser
                 │
                 ▼
         Supabase PostgreSQL
-        └── raw_data table (one row per impression)
+        └── raw_data table (one row per beacon; impressions_v is one row per impression)
 ```
 
 ### What Supabase raw_data contains
 
-One row per impression beacon. Key columns:
+One row per beacon. A long view adds heartbeat rows. Count impressions from `impressions_v` (one row per `impression_id`, greatest `attentive_seconds`). Key columns:
 
 | Column | Description |
 |--------|-------------|
@@ -59,8 +59,8 @@ One row per impression beacon. Key columns:
 | attention_score | Final Gnomon Score 0–100 |
 | attention_band | Premium / High / Moderate / Low / Negligible |
 | beacon_type | js (measured) or pixel (delivery only) |
-| delivered_impression | 1 for every beacon |
-| measured_impression | 1 only for JS tag beacons (0 for pixel) |
+| delivered_impression | 1 on every beacon. Summing it counts beacons, not impressions. |
+| measured_impression | 1 only for JS tag beacons (0 for pixel). Take one value per impression_id. |
 
 ### Limitations of Path A
 
@@ -177,9 +177,10 @@ FROM modeled_placements
 WHERE campaign_id = 'your_campaign_id'
 GROUP BY publisher_domain, campaign_id;
 
--- Supabase (live):
-SELECT publisher_domain, campaign_id, AVG(attention_score) AS live_aas
-FROM raw_data
+-- Supabase (live). impressions_v is one row per impression_id.
+-- attentive_seconds there is the greatest value, not a sum of heartbeats.
+SELECT publisher_domain, campaign_id, AVG(attention_score) AS live_score
+FROM impressions_v
 WHERE campaign_id = 'your_campaign_id'
   AND measured_impression = 1
 GROUP BY publisher_domain, campaign_id;

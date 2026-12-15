@@ -519,7 +519,7 @@
       <div class="card">
         <div class="card-label">Total Beacons</div>
         <div class="card-value" id="stat-beacons">—</div>
-        <div class="card-sub" id="stat-beacons-sub">delivered · measured</div>
+        <div class="card-sub" id="stat-beacons-sub">delivered impressions · measured impressions</div>
       </div>
       <div class="card">
         <div class="card-label">Measurement Rate</div>
@@ -931,7 +931,7 @@ async function loadSummary(range) {
 
   document.getElementById('stat-beacons').textContent     = fmtNum(s.total_beacons);
   document.getElementById('stat-beacons-sub').textContent =
-    `${fmtNum(s.total_delivered)} delivered · ${fmtNum(s.total_measured)} measured`;
+    `${fmtNum(s.total_delivered)} delivered impressions · ${fmtNum(s.total_measured)} measured impressions`;
   document.getElementById('stat-mrate').textContent = s.measurement_rate != null ? s.measurement_rate + '%' : '—';
   const averageScore = s.avg_gnomon_score;
   document.getElementById('stat-gnomon').textContent = averageScore != null ? averageScore : '—';

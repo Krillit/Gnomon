@@ -932,6 +932,11 @@
    * WHY: Page unload events (beforeunload, pagehide) don't always fire reliably,
    * especially on mobile. A heartbeat beacon every 30 seconds ensures we capture
    * data even if the final beacon fails.
+   *
+   * Each heartbeat is a new row. attentive_seconds is the running total, not
+   * the seconds since the last beacon. delivered_impression is 1 on every row.
+   * Impression counts use one row per impression_id (see impressions_v).
+   * Do not sum attentive_seconds across the heartbeat rows.
    */
   function startHeartbeat() {
     if (state.heartbeatTimer) {
