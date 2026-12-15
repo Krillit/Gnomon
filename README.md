@@ -2,17 +2,17 @@
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 
-Gnomon is an open template for measuring ad attention. A small JavaScript tag records attentive seconds on a live impression. A Cloudflare Worker stores each beacon. A Python scanner can score a page before a campaign runs.
+Gnomon is an open template that measures ad attention. A small JavaScript tag records attentive seconds on a live impression. A Cloudflare Worker stores each beacon. A Python scanner can score a page before a campaign runs.
 
-The 0–100 figure is the **Gnomon Score**. Attentive seconds and APT (attentive seconds × 1,000) are the time-based numbers. Quality bands are Premium, High, Moderate, Low, and Negligible.
+The 0–100 figure is the **Gnomon Score**. Attentive seconds and APT (attentive seconds × 1,000) are the time-based numbers. The quality bands are Premium, High, Moderate, Low, and Negligible.
 
-Anyone can fork this repository, set their own Worker and database, and change the score weights.
+You can fork this repository. Then set your own Worker and database, and change the score weights.
 
 Repository: https://github.com/Krillit/Gnomon
 
 ## Requirements
 
-- Node.js, for rebuilding the snippet with `terser`
+- Node.js, to rebuild the snippet with `terser`
 - A Cloudflare account, for the Worker
 - Python 3, if you use the scanner (`psycopg2-binary`, `python-dotenv`, and either Playwright or Chrome)
 
@@ -37,7 +37,7 @@ Fill in `.env`. Do not commit it. The names are:
 | `SUPABASE_ANON_KEY` | Worker secret and dashboard placeholder |
 | `DASHBOARD_PASSWORD` | Dashboard gate placeholder |
 
-Set the Worker secrets in the shell, not in git:
+Set the Worker secrets in the shell. Do not set them in git:
 
 ```bash
 cd worker
@@ -45,13 +45,13 @@ npx wrangler secret put SUPABASE_URL
 npx wrangler secret put SUPABASE_ANON_KEY
 ```
 
-The dashboard is a static page. Paste `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `DASHBOARD_PASSWORD` into the empty placeholders in `dashboard/index.html` when you deploy it, and do not commit those values.
+The dashboard is a static page. When you deploy it, paste `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `DASHBOARD_PASSWORD` into the empty placeholders in `dashboard/index.html`. Do not commit those values.
 
 ## Run locally
 
-Open `test/test-page.html` in a browser. The page loads `src/gnomon.js`. Scroll the sample ad, switch tabs, and watch the debug panel. Set `debug: true` in `window.GNOMON_CONFIG` on that page.
+Open `test/test-page.html` in a browser. The page loads `src/gnomon.js`. Scroll the sample ad. Switch tabs. Watch the debug panel. On that page, set `debug: true` in `window.GNOMON_CONFIG`.
 
-Point `beaconEndpoint` at your Worker, or leave the `YOUR_SUBDOMAIN` placeholder while you only want console output.
+Point `beaconEndpoint` at your Worker. Alternatively, if you only want console output, keep the `YOUR_SUBDOMAIN` placeholder.
 
 Rebuild the minified tag after you edit the source:
 
@@ -59,7 +59,7 @@ Rebuild the minified tag after you edit the source:
 npx terser src/gnomon.js -o dist/gnomon.min.js -c -m
 ```
 
-Copy the minified file into `SNIPPET_JS` in `worker/index.js` if the Worker should serve the new tag at `/snippet`.
+If the Worker must serve the new tag at `/snippet`, copy the minified file into `SNIPPET_JS` in `worker/index.js`.
 
 ## Deploy the Worker
 
@@ -68,7 +68,7 @@ cd worker
 npx wrangler deploy
 ```
 
-`wrangler.toml` names the Worker `gnomon`. Cloudflare serves it at `https://gnomon.<your-account-subdomain>.workers.dev`.
+`wrangler.toml` gives the Worker the name `gnomon`. Cloudflare serves it at `https://gnomon.<your-account-subdomain>.workers.dev`.
 
 | Route | Purpose |
 | --- | --- |
@@ -76,9 +76,9 @@ npx wrangler deploy
 | `/beacon` | `POST` from the tag |
 | `/pixel` | A 1×1 image for platforms that cannot run JavaScript |
 
-Replace `YOUR_SUBDOMAIN` in tags with that host. `tools/tag-generator.html` builds a tag from `window.GNOMON_CONFIG`. `AD_OPS_GUIDE.md` describes the CM360, DV360, and exchange formats.
+In tags, replace `YOUR_SUBDOMAIN` with that host. `tools/tag-generator.html` builds a tag from `window.GNOMON_CONFIG`. `AD_OPS_GUIDE.md` describes the CM360, DV360, and exchange formats.
 
-For modelled scores, apply `scanner/railway-schema.sql` to your Postgres, put `DATABASE_URL` in `.env` or `~/gnomon/.env`, and run:
+For modelled scores, apply `scanner/railway-schema.sql` to your Postgres. Put `DATABASE_URL` in `.env` or `~/gnomon/.env`. Then run:
 
 ```bash
 python3 scanner/scanner_v2.py example-news.co.uk advertiser_a_campaign --device desktop
@@ -86,9 +86,9 @@ python3 scanner/scanner_v2.py example-news.co.uk advertiser_a_campaign --device 
 
 ## Weights and bands
 
-Defaults are in `config/scoring.defaults.json`. The tag copies those defaults into `defaultConfig.scoring` so it does not need to fetch a file on the publisher page. The scanner reads the JSON file. Set `GNOMON_SCORING_FILE` to use a different file.
+The defaults are in `config/scoring.defaults.json`. The tag copies those defaults into `defaultConfig.scoring`. Thus, the tag does not fetch a file on the publisher page. The scanner reads the JSON file. To use a different file, set `GNOMON_SCORING_FILE`.
 
-Override the tag in the page config:
+To override the tag, use the page config:
 
 ```html
 <script>
@@ -140,7 +140,7 @@ Gnomon measures focused in-view seconds. The tag adds time only when the adverti
 
 The live arm is a JavaScript tag that runs beside the advertisement. It records measured data: focused in-view seconds, visible share, tab and focus state, and visible sessions.
 
-The modelled arm is a scanner. It opens the page in headless Chrome, finds the advertisement slots, and estimates the measures and the score from slot position and device priors, with a separate output for each device. Scanner data are modelled, not measured.
+The modelled arm is a scanner. It opens the page in headless Chrome and finds the advertisement slots. It estimates the measures and the score from the slot position and the device priors. It gives a separate output for each device. Scanner data are modelled, not measured.
 
 ### The optional score
 
@@ -152,7 +152,7 @@ Two gates apply. If the advertisement fails the MRC viewability standard, the sc
 
 ### Configuration
 
-The defaults are in `config/scoring.defaults.json`. The scanner reads this file; set `GNOMON_SCORING_FILE` to use another file. The tag keeps a copy of the same defaults and does not read the file. To change the tag, set `scoring` in `window.GNOMON_CONFIG`, or change the copy and the file together.
+The defaults are in `config/scoring.defaults.json`. The scanner reads this file. To use another file, set `GNOMON_SCORING_FILE`. The tag keeps a copy of the same defaults and does not read the file. To change the tag, set `scoring` in `window.GNOMON_CONFIG`. Alternatively, change the copy and the file together.
 
 ### The reporting rule
 
@@ -166,4 +166,4 @@ The paper *Advertising and Attention* gives the full method, its limits and a pr
 
 Copyright 2026 Gnomon contributors.
 
-Gnomon is released under the [Apache License, Version 2.0](LICENSE). Attribution is in [NOTICE](NOTICE).
+Gnomon is released under the [Apache License, Version 2.0](LICENSE). The attribution is in [NOTICE](NOTICE).
