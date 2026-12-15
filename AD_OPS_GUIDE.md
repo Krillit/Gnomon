@@ -266,7 +266,7 @@ Viewability standards evaluated on every impression:
 | Browser coverage | ~96% (Chrome 51+, Firefox 55+, Safari 12.1+, Edge 15+) |
 | Cookies / localStorage used | None |
 | PII collected | None |
-| GDPR / TCF | Checks Purpose 7 consent automatically |
+| GDPR / TCF | Default `consentMode` is `tcf`. The tag does not measure until purposes 1 and 7 are true, or `gdprApplies` is false. See README "Consent and privacy". |
 | Snippet endpoint | `https://YOUR_SUBDOMAIN.workers.dev/snippet` |
 | Beacon endpoint | `https://YOUR_SUBDOMAIN.workers.dev/beacon` |
 | Pixel endpoint | `https://YOUR_SUBDOMAIN.workers.dev/pixel` |

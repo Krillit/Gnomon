@@ -59,6 +59,23 @@
       margin-bottom: 0.5rem;
     }
 
+    .allow-button {
+      margin-top: 1rem;
+      padding: 0.6rem 1rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #1a1a1a;
+      background: #ffc107;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .allow-button:disabled {
+      cursor: default;
+      opacity: 0.8;
+    }
+
     .content {
       max-width: 800px;
       margin: 2rem auto;
@@ -251,6 +268,7 @@
   <div class="instructions">
     <h2>📋 Testing Instructions</h2>
     <ol>
+      <li><strong>Click Allow measurement</strong>. This page uses custom consent mode. The tag does not record attentive seconds until you click.</li>
       <li><strong>Scroll down</strong> to bring the ad into view (it's below this box)</li>
       <li><strong>Watch the debug panel</strong> (bottom-right) update in real-time</li>
       <li><strong>Try these actions:</strong>
@@ -265,6 +283,7 @@
       <li><strong>Navigate away</strong> from the page to trigger the final beacon</li>
       <li>Check the console to see the <strong>full JSON payload</strong> that would be sent</li>
     </ol>
+    <button id="allow-measurement" class="allow-button" type="button">Allow measurement</button>
   </div>
 
   <div class="content">
@@ -400,6 +419,24 @@
       minDurationVideo: 3,
       heartbeatInterval: 30000,
       debug: true, // Enable console logging
+      // Local page: no CMP. Measurement starts when you click Allow measurement.
+      // A live deployment keeps the default consentMode, which is tcf.
+      consentMode: 'custom',
+      pageUrlMode: 'path',
+      consent: function() {
+        return new Promise(function(resolve) {
+          var button = document.getElementById('allow-measurement');
+          if (!button) {
+            resolve(false);
+            return;
+          }
+          button.addEventListener('click', function() {
+            button.disabled = true;
+            button.textContent = 'Measurement allowed';
+            resolve(true);
+          });
+        });
+      },
     };
 
     // Override the original console.log to also show in our debug panel
@@ -434,8 +471,13 @@
 
       // We'll need to hook into the snippet's state - for now, show placeholder
       const statusDiv = document.getElementById('beacon-status');
+      const allowButton = document.getElementById('allow-measurement');
       if (statusDiv) {
-        statusDiv.textContent = '✅ Snippet loaded - Check console for logs';
+        if (allowButton && allowButton.disabled) {
+          statusDiv.textContent = 'Measurement allowed. Scroll the sample ad.';
+        } else {
+          statusDiv.textContent = 'Waiting for Allow measurement. The tag has not started.';
+        }
       }
     }, 250);
   </script>

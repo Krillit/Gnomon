@@ -9,6 +9,7 @@ Falls back to user's real Chrome if headless fails.
 Usage:
   python3 scanner_v2.py domains.csv [campaign_id] [--device desktop|mobile|tablet|all]
   python3 scanner_v2.py example-news.co.uk,example.org campaign_id --device all
+  Add --simulate-consent only to inject a fake CMP. It is off by default.
 
 Requirements:
   pip install psycopg2-binary python-dotenv
@@ -528,58 +529,62 @@ def compute_gnomon_score(slot, page_h, view_h, ad_density, campaign_id, time_win
 # ============================================================
 # BROWSER HARNESS — run JS in real Chrome via CDP
 # ============================================================
-def harness_scan(url, timeout=60):
+def harness_scan(url, timeout=60, simulate_consent=False):
     """Scan a single URL using browser-harness (real Chrome CDP).
     Automatically finds an article page if the homepage has no/few ad slots.
-    CMP bypass (4 layers) runs before navigation to ensure ads load fully.
+    The fake CMP runs only when simulate_consent is true (--simulate-consent).
     """
     domain = url.split("/")[2] if "/" in url else url
-    cookies_json = json.dumps(consent_cookies(domain))
-
-    script = f"""
-import time, json
-
-# ── CMP BYPASS LAYER 1: pre-set consent cookies before navigation ──
-# Covers OneTrust, Cookiebot, Didomi, TCF v2
-# Must be set before goto() so they're present on first page load
+    # The fake CMP text is absent unless the operator passes --simulate-consent.
+    if simulate_consent:
+        consent_before = f"""
 try:
-    for cookie in {cookies_json}:
+    for cookie in {json.dumps(consent_cookies(domain))}:
         cdp("Network.setCookie",
             name=cookie["name"], value=cookie["value"],
             domain=cookie["domain"], path=cookie["path"],
             secure=False, httpOnly=False)
-except Exception as e:
-    pass  # non-fatal
-
-# ── CMP BYPASS LAYER 2: inject TCF/USP/GPP stub before any page script ──
-# __tcfapi answers "all granted" instantly — ad stacks don't wait for real CMP
+except Exception:
+    pass
 try:
     cdp("Page.addScriptToEvaluateOnNewDocument", source={json.dumps(TCF_STUB_JS)})
 except Exception:
-    pass  # non-fatal
-
-# ── CMP BYPASS LAYER 4: spoof non-EU locale so GDPR banners don't trigger ──
-# Many CMPs only show the banner to EU locales — cheapest single bypass
+    pass
 try:
     cdp("Emulation.setLocaleOverride", locale="en-US")
     cdp("Emulation.setTimezoneOverride", timezoneId="America/New_York")
 except Exception:
-    pass  # non-fatal
+    pass
+"""
+        consent_click = f"""
+try:
+    cmp_result = js({json.dumps(CMP_ACCEPT_JS)})
+    if cmp_result and cmp_result != "no_cmp_found":
+        time.sleep(1)
+except Exception:
+    pass
+"""
+        consent_click_article = f"""
+    try:
+        js({json.dumps(CMP_ACCEPT_JS)})
+        time.sleep(0.5)
+    except Exception:
+        pass
+"""
+    else:
+        consent_before = "\n# Consent simulation is off.\n"
+        consent_click = "\n"
+        consent_click_article = "\n"
 
+    script = f"""
+import time, json
+{consent_before}
 # Step 1: load the given URL with Google referer (bypasses some paywalls)
 new_tab({json.dumps(url)})
 cdp("Network.setExtraHTTPHeaders", headers={{"Referer": "https://www.google.com/", "Accept-Language": "en-US,en;q=0.9"}})
 wait_for_load()
 time.sleep(2)
-
-# ── CMP BYPASS LAYER 3: click "Accept All" if banner still showing ──
-try:
-    cmp_result = js({json.dumps(CMP_ACCEPT_JS)})
-    if cmp_result and cmp_result != "no_cmp_found":
-        time.sleep(1)  # brief pause after click for ads to load
-except Exception:
-    pass  # non-fatal
-
+{consent_click}
 # Step 2: try article finder — news publishers serve ads on articles not homepages
 article_url = js({json.dumps(ARTICLE_FINDER_JS)})
 actual_url = {json.dumps(url)}
@@ -588,13 +593,7 @@ if article_url and article_url != {json.dumps(url)}:
     wait_for_load()
     time.sleep(2)
     actual_url = article_url
-    # Re-run Layer 3 on article page too
-    try:
-        js({json.dumps(CMP_ACCEPT_JS)})
-        time.sleep(0.5)
-    except Exception:
-        pass
-
+{consent_click_article}
 # Step 3: scroll to trigger lazy-load ads
 for i in range(4):
     js("window.scrollBy(0, window.innerHeight * 0.8)")
@@ -679,7 +678,7 @@ def log_error(run_id, domain, url, error_type, message):
 # ============================================================
 # MAIN SCAN LOOP — sequential (browser-harness is single tab)
 # ============================================================
-def run(domains, campaign_id, dp=None):
+def run(domains, campaign_id, dp=None, simulate_consent=False):
     dp          = dp or DEVICE
     now         = datetime.now(timezone.utc)
     hour        = now.hour
@@ -701,7 +700,7 @@ def run(domains, campaign_id, dp=None):
         domain = url.split("/")[2] if "/" in url else url
         print(f"  Scanning {domain} ...", flush=True)
 
-        result, error = harness_scan(url)
+        result, error = harness_scan(url, simulate_consent=simulate_consent)
 
         if error:
             print(f"    ERROR: {error[:80]}")
@@ -771,6 +770,14 @@ def run(domains, campaign_id, dp=None):
 if __name__ == "__main__":
     args = sys.argv[1:]
 
+    # Off by default. The flag injects a fake CMP and consent cookies.
+    simulate_consent = False
+    if "--simulate-consent" in args:
+        simulate_consent = True
+        args = [arg for arg in args if arg != "--simulate-consent"]
+        print("[Warning] --simulate-consent is on. The scanner writes a false consent signal.")
+        print("[Warning] Do not use this flag on a page where a real person must choose.")
+
     # Parse --device flag (desktop | mobile | tablet | all)
     device_arg = "desktop"
     if "--device" in args:
@@ -797,7 +804,7 @@ if __name__ == "__main__":
             raw_domains.append(d)
 
     if not raw_domains:
-        print("Usage: python3 scanner_v2.py domains.csv [campaign_id] [--device desktop|mobile|tablet|all]")
+        print("Usage: python3 scanner_v2.py domains.csv [campaign_id] [--device desktop|mobile|tablet|all] [--simulate-consent]")
         sys.exit(1)
 
     # ── Auto-launch headless Chrome — no visible window needed ──
@@ -826,4 +833,4 @@ if __name__ == "__main__":
         print(f"DEVICE PASS: {dp['name'].upper()}")
         print(f"Viewport: {dp['width']}x{dp['height']} | Dwell: {dp['dwell_display']}s display / {dp['dwell_video']}s video | Scroll decay: {dp['scroll_decay']} | Muted cap: {dp['muted_video_cap']}")
         print(f"{'='*60}")
-        run(raw_domains, campaign_id, dp)
+        run(raw_domains, campaign_id, dp, simulate_consent=simulate_consent)

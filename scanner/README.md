@@ -249,6 +249,18 @@ python3 scanner.py example-news.co.uk,example.org,example.com campaign_id_here
 python3 scanner.py domains.csv discovery_Q2_2026
 ```
 
+### Consent simulation
+
+The scanner does not set consent cookies. It does not inject a consent stub.
+
+`--simulate-consent` is off by default. Add it only when you need advertisements that stay behind a consent banner.
+
+This flag writes a false consent signal. Do not use it on a page where a real person must choose. Scores from this mode are modelled. They are not a record of user consent.
+
+```bash
+python3 scanner_v2.py example-news.co.uk advertiser_a_campaign --device desktop --simulate-consent
+```
+
 ### CSV format
 
 ```

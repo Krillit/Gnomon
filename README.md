@@ -49,7 +49,7 @@ The dashboard is a static page. When you deploy it, paste `SUPABASE_URL`, `SUPAB
 
 ## Run locally
 
-Open `test/test-page.html` in a browser. The page loads `src/gnomon.js`. Scroll the sample ad. Switch tabs. Watch the debug panel. On that page, set `debug: true` in `window.GNOMON_CONFIG`.
+Open `test/test-page.html` in a browser. The page loads `src/gnomon.js`. Click **Allow measurement**. Then scroll the sample ad. Switch tabs. Watch the debug panel. On that page, `debug` is true and `consentMode` is `custom`.
 
 Point `beaconEndpoint` at your Worker. Alternatively, if you only want console output, keep the `YOUR_SUBDOMAIN` placeholder.
 
@@ -83,6 +83,72 @@ For modelled scores, apply `scanner/railway-schema.sql` to your Postgres. Put `D
 ```bash
 python3 scanner/scanner_v2.py example-news.co.uk advertiser_a_campaign --device desktop
 ```
+
+## Consent and privacy
+
+The tag does not record attentive seconds until you give consent.
+
+The default `consentMode` is `tcf`.
+
+In `tcf` mode, the tag waits for a TCF 2.2 signal.
+
+The tag starts when purpose 1 and purpose 7 are true.
+
+The tag also starts when `gdprApplies` is false.
+
+If this signal does not arrive in 3 seconds, the tag does not start.
+
+You can change this wait with `consentTimeoutMs`.
+
+If the user gives consent after the wait, the tag starts at that time.
+
+The tag does not count attentive seconds before consent.
+
+After consent, the tag records the same signals as before.
+
+In `custom` mode, the tag waits for `GNOMON_CONFIG.consent()`.
+
+This function returns true, or a promise that resolves to true.
+
+In `off` mode, the tag starts at once.
+
+Use `off` only when GDPR and PECR do not apply.
+
+You are responsible for that choice.
+
+The tag stores the page origin and the page path.
+
+The tag does not store the query or the fragment.
+
+Set `pageUrlMode` to `full` to store the full address.
+
+Set `pageUrlMode` to `none` to store no address.
+
+The pixel always returns an image.
+
+The pixel reads `consent`, `gdpr`, and `gdpr_consent`.
+
+The pixel stores a row only when consent is valid, or when GDPR does not apply.
+
+`PIXEL_REQUIRE_CONSENT` is true by default.
+
+Set `PIXEL_REQUIRE_CONSENT` to `false` to store every pixel row.
+
+Apply `sql/raw_data.sql` before the first beacon.
+
+The default retention is 13 months.
+
+You can change the retention interval.
+
+The scanner does not send a consent signal.
+
+The flag `--simulate-consent` sends a false consent signal.
+
+Do not use this flag on a page where a person must choose.
+
+The test page uses `custom` mode.
+
+Click **Allow measurement** on the test page to start the tag.
 
 ## Weights and bands
 

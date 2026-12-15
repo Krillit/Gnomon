@@ -43,6 +43,14 @@
     minDurationVideo: 3, // Gnomon Premium: 3 seconds for video
     heartbeatInterval: 30000, // Send fallback beacon every 30 seconds
     debug: false, // Set true to enable console logging
+    // tcf: wait for TCF v2.2 purposes 1 and 7 (or gdprApplies === false).
+    // custom: wait for GNOMON_CONFIG.consent().
+    // off: start at once. Only for deployers outside GDPR/PECR.
+    consentMode: 'tcf',
+    consentTimeoutMs: 3000, // After this, do not assume consent. A later signal can still start.
+    // path: origin + path. full: whole address, 200 chars. none: empty.
+    // Same rule as pageUrl() in src/consent-rules.js.
+    pageUrlMode: 'path',
     // Kept in sync with config/scoring.defaults.json. Forks change that file
     // and this object together, or override scoring on GNOMON_CONFIG.
     scoring: {
@@ -64,6 +72,7 @@
    *   cid → campaignId    pid → placementId    rid → creativeId
    *   sz  → adSize        fmt → adFormat       sel → adContainerSelector
    *   ep  → beaconEndpoint   dbg → debug (1/0)
+   *   cm  → consentMode   pum → pageUrlMode    cto → consentTimeoutMs
    *
    * Example tag: <script src="...snippet?cid=${CAMPAIGN_ID}&pid=${IO_ID}&rid=${CREATIVE_ID}&sz=300x250" async></script>
    */
@@ -78,7 +87,7 @@
       var q = src.substring(qStart + 1).split('#')[0];
       var keyMap = { cid: 'campaignId', pid: 'placementId', rid: 'creativeId',
                      sz: 'adSize', fmt: 'adFormat', sel: 'adContainerSelector',
-                     ep: 'beaconEndpoint' };
+                     ep: 'beaconEndpoint', cm: 'consentMode', pum: 'pageUrlMode' };
       var result = {};
       q.split('&').forEach(function(pair) {
         var kv = pair.split('=');
@@ -86,6 +95,10 @@
         if (!k || !v) return;
         if (keyMap[k]) result[keyMap[k]] = decodeURIComponent(v);
         if (k === 'dbg') result.debug = (v === '1');
+        if (k === 'cto') {
+          var ms = parseInt(v, 10);
+          if (!isNaN(ms)) result.consentTimeoutMs = ms;
+        }
       });
       return result;
     } catch (e) {
@@ -197,6 +210,7 @@
     // Consent / TCF
     consentStatus: 'no_cmp', // TCF consent state
     cmpDetected: false,
+    measurementStarted: false, // True only after the consent gate allows tracking
 
     // Beacon tracking
     beaconSent: false, // Has final beacon been sent?
@@ -614,43 +628,160 @@
   // ============================================================================
 
   /**
-   * WHY: GDPR requires checking for user consent. The IAB Transparency &
-   * Consent Framework (TCF) provides a standard API (__tcfapi) that CMPs implement.
-   *
-   * We check if a CMP is present and what the consent status is. For MVP,
-   * we proceed with tracking regardless (we're not using cookies or PII),
-   * but we record the status for audit purposes.
+   * WHY: The tag must not observe the page or send a beacon until consent.
+   * After consent, the same observers, ticker, heartbeat, and score run as before.
+   * A late consent starts the clock at that moment. Time before consent is not counted.
+   * The timeout does not mean "no". If the CMP later reports consent, measurement starts.
    */
-  function checkConsent() {
-    // Check if TCF API exists
-    if (typeof window.__tcfapi === 'function') {
-      state.cmpDetected = true;
+  function selectedConsentMode() {
+    const mode = String(config.consentMode || 'tcf').toLowerCase();
+    if (mode === 'custom' || mode === 'off' || mode === 'tcf') return mode;
+    return 'tcf';
+  }
 
-      try {
-        window.__tcfapi('getTCData', 2, (tcData, success) => {
-          if (success && tcData) {
-            // Purpose 7 = "Measure ad performance"
-            const purpose7 = tcData.purpose && tcData.purpose.consents && tcData.purpose.consents[7];
+  function selectedPageUrlMode() {
+    const mode = String(config.pageUrlMode || 'path').toLowerCase();
+    if (mode === 'full' || mode === 'none' || mode === 'path') return mode;
+    return 'path';
+  }
 
-            if (purpose7) {
-              state.consentStatus = 'granted';
-            } else if (tcData.purpose && tcData.purpose.consents) {
-              state.consentStatus = 'denied';
-            } else {
-              state.consentStatus = 'not_confirmed';
-            }
-
-            log(`TCF consent check: ${state.consentStatus} (Purpose 7: ${purpose7})`);
-          }
-        });
-      } catch (e) {
-        log('Error checking TCF consent:', e);
-        state.consentStatus = 'not_confirmed';
-      }
-    } else {
-      log('No CMP detected');
-      state.consentStatus = 'no_cmp';
+  // Keep in sync with pageUrl() in src/consent-rules.js.
+  function storedPageUrl() {
+    try {
+      const mode = selectedPageUrlMode();
+      const loc = window.location;
+      if (mode === 'none') return '';
+      if (mode === 'full') return String(loc.href || '').substring(0, 200);
+      const origin = loc.origin || '';
+      const path = loc.pathname || '/';
+      return (origin + path).substring(0, 200);
+    } catch (e) {
+      return '';
     }
+  }
+
+  function beginMeasurement() {
+    if (state.measurementStarted) return;
+    state.measurementStarted = true;
+    // Late consent: served time and time-to-first-view start now, not at page load.
+    state.timestampServed = new Date().toISOString();
+    state.scriptLoadTime = Date.now();
+    state.timestampFirstView = null;
+    state.timeToFirstViewSec = null;
+
+    if (!checkBrowserSupport()) {
+      log('Browser does not support required APIs - tracking limited');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', findAndObserveAdContainer);
+    } else {
+      findAndObserveAdContainer();
+    }
+  }
+
+  // Purpose 1 is store/access. Purpose 7 is measure ad performance.
+  // A banner that is still open (cmpuishown) is not a decision.
+  function tcfSignalAllows(tcData) {
+    if (!tcData) return false;
+    if (tcData.eventStatus === 'cmpuishown') return false;
+    if (tcData.gdprApplies === false) return true;
+    const consents = tcData.purpose && tcData.purpose.consents;
+    if (!consents || consents[1] !== true || consents[7] !== true) return false;
+    const status = tcData.eventStatus;
+    if (status && status !== 'tcloaded' && status !== 'useractioncomplete') return false;
+    return true;
+  }
+
+  function waitForTcfConsent() {
+    let timeoutMs = Number(config.consentTimeoutMs);
+    if (!isFinite(timeoutMs) || timeoutMs < 0) timeoutMs = 3000;
+    let listening = false;
+
+    function onTcData(tcData, success) {
+      if (!success || !tcData) return;
+      if (tcfSignalAllows(tcData)) {
+        state.consentStatus = tcData.gdprApplies === false ? 'not_required' : 'granted';
+        log('TCF consent allows measurement: ' + state.consentStatus);
+        beginMeasurement();
+        return;
+      }
+      if (tcData.eventStatus === 'useractioncomplete') {
+        state.consentStatus = 'denied';
+        log('TCF consent was not given for purposes 1 and 7. Measurement did not start.');
+      }
+    }
+
+    function attach() {
+      if (listening || state.measurementStarted) return;
+      if (typeof window.__tcfapi !== 'function') return;
+      listening = true;
+      state.cmpDetected = true;
+      try {
+        window.__tcfapi('addEventListener', 2, onTcData);
+      } catch (e) {
+        log('TCF listener error. Measurement did not start.', e);
+      }
+    }
+
+    attach();
+    const poll = setInterval(() => {
+      attach();
+      if (listening) clearInterval(poll);
+    }, 100);
+
+    setTimeout(() => {
+      clearInterval(poll);
+      if (!state.measurementStarted) {
+        log('Consent timeout. Measurement did not start. A later consent signal can still start it.');
+      }
+    }, timeoutMs);
+  }
+
+  function waitForCustomConsent() {
+    const consentFn = config.consent;
+    if (typeof consentFn !== 'function') {
+      log('consentMode is custom but GNOMON_CONFIG.consent is not a function. Measurement did not start.');
+      return;
+    }
+    try {
+      const result = consentFn();
+      const allow = (ok) => {
+        if (ok) {
+          state.consentStatus = 'granted';
+          state.cmpDetected = true;
+          beginMeasurement();
+        } else {
+          state.consentStatus = 'denied';
+          log('Custom consent denied. Measurement did not start.');
+        }
+      };
+      if (result && typeof result.then === 'function') {
+        result.then(allow, () => {
+          state.consentStatus = 'denied';
+          log('Custom consent failed. Measurement did not start.');
+        });
+        return;
+      }
+      allow(result);
+    } catch (e) {
+      log('Custom consent error. Measurement did not start.', e);
+    }
+  }
+
+  function resolveConsent() {
+    const mode = selectedConsentMode();
+    if (mode === 'off') {
+      state.consentStatus = 'not_required';
+      log('consentMode is off. Measurement starts at once. The deployer is responsible for this choice.');
+      beginMeasurement();
+      return;
+    }
+    if (mode === 'custom') {
+      waitForCustomConsent();
+      return;
+    }
+    waitForTcfConsent();
   }
 
   // ============================================================================
@@ -679,7 +810,7 @@
       // Context
       publisher_domain: window.location.hostname,
       device_type: getDeviceType(),
-      page_url: window.location.href.substring(0, 200), // Truncate long URLs
+      page_url: storedPageUrl(),
 
       // Timestamps
       timestamp_served: state.timestampServed,
@@ -1015,21 +1146,8 @@
       log('Gnomon snippet v0.4.0 starting...');
       log('Config:', config);
 
-      // Check browser support
-      if (!checkBrowserSupport()) {
-        log('Browser does not support required APIs - tracking limited');
-      }
-
-      // Check consent
-      checkConsent();
-
-      // Find ad container and start tracking
-      // WHY: We wait for DOM to be ready before searching
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', findAndObserveAdContainer);
-      } else {
-        findAndObserveAdContainer();
-      }
+      // Observers and beacons start only after resolveConsent() allows them.
+      resolveConsent();
 
     } catch (e) {
       // CRITICAL: Never let errors break the page
